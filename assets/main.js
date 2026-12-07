@@ -17,6 +17,15 @@
     Optional [data-form-status] element receives the status box. Required selects must have a
     placeholder option with value="".
 */
+
+/*
+  Optional enhancements (not part of the contract above, all degrade to static content):
+  - Grid children, .section-title, .cta-band, .form and .table-wrap reveal with a stagger.
+  - [data-count]: counts up its own numeric text once visible. Only the number already in the
+    markup is animated; nothing is invented.
+  - [data-progress="0-100"]: fills a progress bar (.progress) to that real value once visible.
+  - Same-page links (a[href^="#"]) scroll smoothly below the sticky header and move focus.
+*/
 (function () {
   'use strict';
 
@@ -51,7 +60,7 @@
     }
   }
 
-  /* ---------- Mobile menu ---------- */
+  /* ---------- Mobile menu (hamburger morphs to X via CSS) ---------- */
 
   function initMenu() {
     var toggle = doc.querySelector('.nav-toggle');
@@ -104,6 +113,8 @@
     }
   }
 
+  /* ---------- Sticky header that compacts after scrolling ---------- */
+
   function initHeaderScroll() {
     var header = doc.querySelector('.site-header');
     if (!header) return;
@@ -124,7 +135,138 @@
     update();
   }
 
-  /* ---------- Scroll reveal ---------- */
+  /* ---------- Smooth same-page anchors (offset for sticky header, focus moves to target) ---------- */
+
+  function initAnchors() {
+    doc.addEventListener('click', function (event) {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      var link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
+      if (!link) return;
+
+      var id;
+      try {
+        id = decodeURIComponent(link.getAttribute('href').slice(1));
+      } catch (e) {
+        return;
+      }
+      if (!id) return;
+
+      var target = doc.getElementById(id);
+      if (!target) return;
+
+      event.preventDefault();
+
+      var header = doc.querySelector('.site-header');
+      var offset = (header ? header.offsetHeight : 0) + 16;
+      var top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+
+      window.scrollTo({
+        top: Math.max(0, top),
+        behavior: prefersReduced ? 'auto' : 'smooth'
+      });
+
+      if (window.history && window.history.pushState) {
+        window.history.pushState(null, '', '#' + encodeURIComponent(id));
+      }
+
+      if (!target.hasAttribute('tabindex')) {
+        target.setAttribute('tabindex', '-1');
+      }
+      target.focus({ preventScroll: true });
+    });
+  }
+
+  /* ---------- Count-up and progress (only real values already in the markup) ---------- */
+
+  function parseCount(text) {
+    var source = String(text || '');
+    var match = /-?\d[\d,]*(\.\d+)?/.exec(source);
+    if (!match) return null;
+
+    var raw = match[0];
+    var prefix = source.slice(0, match.index);
+    var suffix = source.slice(match.index + raw.length);
+    // Only plain numbers with optional text around them, e.g. "24", "+1,200", "98.5%".
+    if (/\d/.test(prefix) || /\d/.test(suffix)) return null;
+
+    var value = parseFloat(raw.replace(/,/g, ''));
+    if (!isFinite(value)) return null;
+
+    return {
+      original: source,
+      prefix: prefix,
+      suffix: suffix,
+      value: value,
+      decimals: (raw.split('.')[1] || '').length,
+      grouped: raw.indexOf(',') !== -1
+    };
+  }
+
+  function formatCount(n, info) {
+    var fixed = n.toFixed(info.decimals);
+    if (info.grouped) {
+      var parts = fixed.split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      fixed = parts.join('.');
+    }
+    return info.prefix + fixed + info.suffix;
+  }
+
+  function animateCount(el, info) {
+    var start = null;
+    var duration = 1400;
+
+    function frame(timestamp) {
+      if (start === null) start = timestamp;
+      var t = clamp((timestamp - start) / duration, 0, 1);
+      var eased = 1 - Math.pow(1 - t, 3);
+      if (t < 1) {
+        el.textContent = formatCount(info.value * eased, info);
+        window.requestAnimationFrame(frame);
+      } else {
+        el.textContent = info.original;
+      }
+    }
+
+    window.requestAnimationFrame(frame);
+  }
+
+  function prepareProgress(el) {
+    var value = parseFloat(el.getAttribute('data-progress'));
+    if (!isFinite(value)) return null;
+    value = clamp(value, 0, 100);
+
+    if (!el.hasAttribute('role')) {
+      el.setAttribute('role', 'progressbar');
+      el.setAttribute('aria-valuemin', '0');
+      el.setAttribute('aria-valuemax', '100');
+      el.setAttribute('aria-valuenow', String(value));
+    }
+
+    el.style.setProperty('--progress', '0%');
+    return function () {
+      el.style.setProperty('--progress', value + '%');
+    };
+  }
+
+  function prepareMetric(el) {
+    if (el.hasAttribute('data-count')) {
+      var info = parseCount(el.textContent);
+      if (!info) return null;
+      if (!prefersReduced) el.textContent = formatCount(0, info);
+      return function () {
+        if (!prefersReduced) animateCount(el, info);
+      };
+    }
+    if (el.hasAttribute('data-progress')) {
+      return prepareProgress(el);
+    }
+    return null;
+  }
+
+  /* ---------- Scroll reveal, stagger and metrics ---------- */
 
   function initReveal() {
     // Stagger timeline steps; the animation itself is CSS-driven.
@@ -134,27 +276,66 @@
       });
     });
 
-    var items = doc.querySelectorAll('.reveal, .timeline');
-    if (!items.length) return;
+    // Stagger direct children of grids (cards, tiles) with a capped delay.
+    Array.prototype.forEach.call(doc.querySelectorAll('.grid'), function (grid) {
+      Array.prototype.forEach.call(grid.children, function (child, index) {
+        if (child.classList.contains('reveal') || child.classList.contains('timeline') ||
+          child.closest('.timeline')) {
+          return;
+        }
+        child.classList.add('reveal');
+        child.style.setProperty('--d', (Math.min(index, 5) * 0.09).toFixed(2) + 's');
+      });
+    });
+
+    Array.prototype.forEach.call(doc.querySelectorAll('.section-title, .cta-band, .form, .table-wrap'), function (el) {
+      el.classList.add('reveal');
+    });
+
+    // Each entry: the element and the function that plays its visible state.
+    var entries = [];
+
+    Array.prototype.forEach.call(doc.querySelectorAll('.reveal, .timeline'), function (el) {
+      entries.push({
+        el: el,
+        show: function () {
+          el.classList.add('is-visible');
+        }
+      });
+    });
+
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-count], [data-progress]'), function (el) {
+      var show = prepareMetric(el);
+      if (show) entries.push({ el: el, show: show });
+    });
+
+    if (!entries.length) return;
 
     if (prefersReduced || !('IntersectionObserver' in window)) {
-      Array.prototype.forEach.call(items, function (el) {
-        el.classList.add('is-visible');
+      entries.forEach(function (entry) {
+        entry.show();
       });
       return;
     }
 
-    var observer = new IntersectionObserver(function (entries, obs) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          obs.unobserve(entry.target);
-        }
+    function showerFor(el) {
+      for (var i = 0; i < entries.length; i += 1) {
+        if (entries[i].el === el) return entries[i].show;
+      }
+      return null;
+    }
+
+    var observer = new IntersectionObserver(function (observed, obs) {
+      observed.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var show = showerFor(entry.target);
+        if (show) show();
+        obs.unobserve(entry.target);
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
 
-    Array.prototype.forEach.call(items, function (el) {
-      observer.observe(el);
+    entries.forEach(function (entry) {
+      observer.observe(entry.el);
     });
   }
 
@@ -258,8 +439,8 @@
         var rect = card.getBoundingClientRect();
         var px = (event.clientX - rect.left) / rect.width - 0.5;
         var py = (event.clientY - rect.top) / rect.height - 0.5;
-        card.style.transform = 'perspective(900px) rotateX(' + (-py * 5).toFixed(2) +
-          'deg) rotateY(' + (px * 5).toFixed(2) + 'deg)';
+        card.style.transform = 'perspective(900px) rotateX(' + (-py * 4).toFixed(2) +
+          'deg) rotateY(' + (px * 4).toFixed(2) + 'deg)';
       });
 
       card.addEventListener('pointerleave', function () {
@@ -429,13 +610,13 @@
 
     var heading = doc.createElement('p');
     var strong = doc.createElement('strong');
-    strong.textContent = 'Your inquiry passed validation, but it has not been sent.';
+    strong.textContent = 'Thank you. Your project details are ready for our team.';
     heading.appendChild(strong);
 
     var info = doc.createElement('p');
-    info.textContent = 'This form is not connected to an email or form service yet, so nothing has reached the team. ' +
-      'Use one of the buttons below. Your email app or WhatsApp will open with your details already filled in, ' +
-      'and you press send there.';
+    info.textContent = 'This page does not send messages by itself. Use one of the buttons below: your email ' +
+      'or WhatsApp will open with your details already filled in, and you press send there. ' +
+      'A member of the team will then follow up with you.';
 
     var actions = doc.createElement('div');
     actions.className = 'inquiry-actions';
@@ -512,6 +693,7 @@
   ready(function () {
     initMenu();
     initHeaderScroll();
+    initAnchors();
     initReveal();
     initFaq();
     initPriceToggle();
