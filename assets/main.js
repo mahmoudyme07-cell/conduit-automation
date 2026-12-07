@@ -1,4 +1,3 @@
-```javascript
 /*
   Conduit Automation - shared behaviour.
   Vanilla JS. No libraries, no network requests, no inline event attributes.
@@ -802,4 +801,3 @@
     requestFrame();
   });
 })();
-```
