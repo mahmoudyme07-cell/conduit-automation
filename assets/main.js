@@ -16,11 +16,26 @@
     goes in the element right after the .field (created automatically if missing).
     Optional [data-form-status] element receives the status box. Required selects must have a
     placeholder option with value="".
+
+  JS CONTRACT - plan picker (pricing page):
+  - Buttons: [data-plan-select="starter|professional|enterprise"]. Optional wrapper [data-plan-picker].
+    The script sets aria-expanded and aria-controls on each button, and toggles .is-selected on a
+    .price-card ancestor if one exists.
+  - Panels: [data-plan-detail="starter|professional|enterprise"]. Only one is shown at a time
+    (the hidden attribute is toggled). Without JS every panel stays visible in order.
+    Professional is open by default, or the button with aria-expanded="true" if one is set.
+  - Prices inside a panel use [data-monthly] / [data-yearly] and follow the billing toggle.
+  - Keyboard: Arrow keys, Home and End move focus between plan buttons. Enter or Space chooses.
+
+  JS CONTRACT - motion (all optional, all degrade to static content):
+  - [data-parallax="0.12"]: decorative elements only (e.g. .glow). Moves with transform.
+  - .timeline gets --tl (0 to 1) as the reader scrolls; CSS draws the progress fill.
+  - Internal page links fade the page out before navigating. Same-page anchors scroll smoothly.
 */
 
 /*
   Optional enhancements (not part of the contract above, all degrade to static content):
-  - Grid children, .section-title, .cta-band, .form and .table-wrap reveal with a short stagger.
+  - Grid children, .highlights, .section-title, .cta-band, .form and .table-wrap reveal with a short stagger.
     Anything already past the viewport edge is shown on the next scroll frame, so nothing stays hidden.
   - [data-count]: counts up its own numeric text once visible. Only the number already in the
     markup is animated; nothing is invented.
@@ -28,8 +43,7 @@
   - Same-page links (a[href^="#"]) scroll smoothly below the sticky header and move focus.
   - Sticky header compacts after scrolling; a thin reading-progress bar tracks page scroll.
   - Hamburger morphs to X (CSS). Mobile menu closes on link, Escape, outside tap or breakpoint change.
-  - [data-select-plan] buttons inside a .price-card select that plan: the card gets .is-selected and
-    its [data-plan-details] panel (if present) opens. Only one plan is selected at a time.
+  - [data-select-plan] buttons inside a .price-card select that plan (legacy hook, still supported).
   - On a successful inquiry the status box offers mailto and WhatsApp links the visitor opens
     themselves. The script never sends anything over the network.
 */
@@ -71,10 +85,6 @@
     } else {
       fn();
     }
-  }
-
-  function cssEscape(value) {
-    return win.CSS && win.CSS.escape ? win.CSS.escape(value) : value.replace(/["\\]/g, '\\$&');
   }
 
   /* ---------- One shared scroll/resize loop (one listener, one animation frame) ---------- */
@@ -228,6 +238,78 @@
     });
   }
 
+  /* ---------- Soft page transitions: internal links fade the page out first ---------- */
+
+  function initPageTransitions() {
+    if (prefersReduced) return;
+
+    win.addEventListener('pageshow', function () {
+      doc.body.classList.remove('is-leaving');
+    });
+
+    doc.addEventListener('click', function (event) {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      var link = event.target.closest ? event.target.closest('a[href]') : null;
+      if (!link) return;
+      if (link.target && link.target !== '_self') return;
+      if (link.hasAttribute('download')) return;
+
+      var href = link.getAttribute('href') || '';
+      if (!href || href.charAt(0) === '#') return;
+      if (link.origin !== win.location.origin) return;
+      if (link.pathname === win.location.pathname && link.search === win.location.search) return;
+
+      event.preventDefault();
+      doc.body.classList.add('is-leaving');
+      win.setTimeout(function () {
+        win.location.href = link.href;
+      }, 200);
+    });
+  }
+
+  /* ---------- Gentle parallax for decorative elements only (transform, not interactive) ---------- */
+
+  function initParallax() {
+    var els = toArray(doc.querySelectorAll('[data-parallax]'));
+    if (!els.length || prefersReduced) return;
+
+    onFrame(function () {
+      var vh = win.innerHeight;
+      els.forEach(function (el) {
+        var speed = clamp(parseFloat(el.getAttribute('data-parallax')) || 0.1, -0.3, 0.3);
+        var r = el.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > vh + 200) return;
+        var offset = r.top + r.height / 2 - vh / 2;
+        el.style.transform = 'translate3d(0, ' + (-offset * speed).toFixed(1) + 'px, 0)';
+      });
+    });
+  }
+
+  /* ---------- Timeline progress: --tl follows how far the reader has scrolled through it ---------- */
+
+  function initTimelineFill() {
+    var timelines = toArray(doc.querySelectorAll('.timeline'));
+    if (!timelines.length) return;
+
+    if (prefersReduced) {
+      timelines.forEach(function (tl) {
+        tl.style.setProperty('--tl', '1');
+      });
+      return;
+    }
+
+    onFrame(function () {
+      var anchor = win.innerHeight * 0.6;
+      timelines.forEach(function (tl) {
+        var r = tl.getBoundingClientRect();
+        var ratio = clamp((anchor - r.top) / Math.max(r.height, 1), 0, 1);
+        tl.style.setProperty('--tl', ratio.toFixed(3));
+      });
+    });
+  }
+
   /* ---------- Count-up and progress (only real values already in the markup) ---------- */
 
   function parseCount(text) {
@@ -321,7 +403,7 @@
   var pending = [];
   var observer = null;
 
-  // Shows an element once and stops watching it. Every entry for the same element is settled.
+  // Shows an element once and stops watching it.
   function settle(el) {
     pending = pending.filter(function (entry) {
       if (entry.el !== el) return true;
@@ -331,8 +413,8 @@
     if (observer) observer.unobserve(el);
   }
 
-  // Anything whose top edge has reached the bottom of the viewport is shown on the next frame.
-  // This is the safety net for browsers where IntersectionObserver is late or missing.
+  // Anything whose top edge is above 98% of the viewport is shown on the next frame.
+  // This is the safety net for late or missing IntersectionObserver callbacks.
   function sweep() {
     if (!pending.length) return;
     var limit = win.innerHeight * 0.98;
@@ -349,8 +431,8 @@
       });
     });
 
-    // Direct children of grids (cards, tiles) get a short, capped stagger.
-    toArray(doc.querySelectorAll('.grid')).forEach(function (grid) {
+    // Direct children of grids and highlight rows get a short, capped stagger.
+    toArray(doc.querySelectorAll('.grid, .highlights')).forEach(function (grid) {
       toArray(grid.children).forEach(function (child, index) {
         if (child.classList.contains('reveal') || child.classList.contains('timeline') ||
           child.closest('.timeline')) {
@@ -400,7 +482,7 @@
         records.forEach(function (record) {
           if (record.isIntersecting) settle(record.target);
         });
-      }, { threshold: 0, rootMargin: '0px 0px -4% 0px' });
+      }, { threshold: 0.05, rootMargin: '0px 0px -6% 0px' });
 
       entries.forEach(function (entry) {
         observer.observe(entry.el);
@@ -483,7 +565,73 @@
     setCycle(initial);
   }
 
-  /* ---------- Plan selection: highlights a plan and opens its details ---------- */
+  /* ---------- Plan picker: one plan panel open at a time, keyboard friendly ---------- */
+
+  function initPlanPicker() {
+    var buttons = toArray(doc.querySelectorAll('[data-plan-select]'));
+    var panels = toArray(doc.querySelectorAll('[data-plan-detail]'));
+    if (!buttons.length || !panels.length) return;
+
+    var panelByKey = {};
+    panels.forEach(function (panel) {
+      var key = panel.getAttribute('data-plan-detail');
+      if (!panel.id) panel.id = uid('plan-' + key);
+      panelByKey[key] = panel;
+    });
+
+    function show(key) {
+      buttons.forEach(function (button) {
+        var on = button.getAttribute('data-plan-select') === key;
+        var card = button.closest('.price-card');
+        button.setAttribute('aria-expanded', on ? 'true' : 'false');
+        if (panelByKey[button.getAttribute('data-plan-select')]) {
+          button.setAttribute('aria-controls', panelByKey[button.getAttribute('data-plan-select')].id);
+        }
+        if (card) card.classList.toggle('is-selected', on);
+      });
+
+      panels.forEach(function (panel) {
+        panel.hidden = panel.getAttribute('data-plan-detail') !== key;
+      });
+    }
+
+    var initialKey = null;
+    buttons.forEach(function (button) {
+      if (!initialKey && button.getAttribute('aria-expanded') === 'true') {
+        initialKey = button.getAttribute('data-plan-select');
+      }
+    });
+    if (!initialKey) {
+      initialKey = panelByKey.professional ? 'professional' : panels[0].getAttribute('data-plan-detail');
+    }
+
+    buttons.forEach(function (button, index) {
+      button.addEventListener('click', function () {
+        show(button.getAttribute('data-plan-select'));
+      });
+
+      button.addEventListener('keydown', function (event) {
+        var target = null;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          target = buttons[(index + 1) % buttons.length];
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          target = buttons[(index - 1 + buttons.length) % buttons.length];
+        } else if (event.key === 'Home') {
+          target = buttons[0];
+        } else if (event.key === 'End') {
+          target = buttons[buttons.length - 1];
+        }
+        if (target) {
+          event.preventDefault();
+          target.focus();
+        }
+      });
+    });
+
+    show(initialKey);
+  }
+
+  /* ---------- Legacy plan selection: [data-select-plan] inside .price-card ---------- */
 
   function initPlanSelect() {
     var buttons = toArray(doc.querySelectorAll('[data-select-plan]'));
@@ -571,236 +719,216 @@
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
-  function buildGroups(form) {
-    var groups = {};
-    toArray(form.querySelectorAll('input, select, textarea')).forEach(function (control) {
+  function usableControls(scope) {
+    return toArray(scope.querySelectorAll('input, select, textarea')).filter(function (control) {
       var type = (control.type || '').toLowerCase();
-      if (!control.name || control.disabled || SKIP_TYPES.indexOf(type) !== -1) return;
-
-      if (!groups[control.name]) {
-        groups[control.name] = {
-          name: control.name,
-          controls: [],
-          touched: false,
-          host: control.closest('.field') || control.closest('fieldset') || control
-        };
-      }
-      groups[control.name].controls.push(control);
+      return !control.disabled && SKIP_TYPES.indexOf(type) === -1;
     });
-    return groups;
   }
 
-  function findError(host) {
-    var next = host.nextElementSibling;
-    if (next && next.classList.contains('error')) return next;
-    return host.querySelector('.error');
+  function labelFor(field, control) {
+    if (control.labels && control.labels[0]) {
+      return control.labels[0].textContent.replace(/\s*\*?\s*$/, '').trim();
+    }
+    return humanize(control.name) || 'Field';
   }
 
-  function createError(host) {
-    var error = doc.createElement('p');
-    error.className = 'error';
-    host.insertAdjacentElement('afterend', error);
-    return error;
-  }
+  // Returns a message for a broken field, or null when it is fine.
+  function fieldProblem(field) {
+    var controls = usableControls(field);
+    if (!controls.length) return null;
 
-  function setFieldError(group, message) {
-    var error = findError(group.host);
-    if (!error && message) error = createError(group.host);
+    var first = controls[0];
+    var type = (first.type || '').toLowerCase();
+    var required = controls.some(function (c) { return c.required; });
 
-    if (error) {
-      if (!error.id) error.id = uid('err');
-      error.textContent = message;
+    if (type === 'checkbox' || type === 'radio') {
+      var checked = controls.some(function (c) { return c.checked; });
+      return required && !checked ? 'Please choose an option.' : null;
     }
 
-    group.controls.forEach(function (control) {
-      if (message && error) {
+    var value = String(first.value || '').trim();
+    if (required && !value) {
+      return first.tagName === 'SELECT' ? 'Please choose an option.' : 'This field is required.';
+    }
+    if (value && type === 'email' && !EMAIL_RE.test(value)) {
+      return 'Enter a valid email address.';
+    }
+    return null;
+  }
+
+  function fieldValue(field) {
+    var controls = usableControls(field);
+    if (!controls.length) return '';
+    var type = (controls[0].type || '').toLowerCase();
+    if (type === 'checkbox' || type === 'radio') {
+      return controls.filter(function (c) { return c.checked; }).map(function (c) {
+        return labelFor(field, c);
+      }).join(', ');
+    }
+    return String(controls[0].value || '').trim();
+  }
+
+  function setFieldError(field, message) {
+    var control = usableControls(field)[0];
+    var error = field.nextElementSibling;
+    var hasError = error && error.classList.contains('error');
+
+    if (!hasError) {
+      if (!message) return;
+      error = doc.createElement('p');
+      error.className = 'error';
+      field.insertAdjacentElement('afterend', error);
+    }
+    if (!error.id) error.id = uid('err');
+
+    if (message) {
+      error.textContent = message;
+      error.hidden = false;
+      field.classList.add('is-invalid');
+      if (control) {
         control.setAttribute('aria-invalid', 'true');
         control.setAttribute('aria-describedby', error.id);
-      } else {
-        control.removeAttribute('aria-invalid');
-        if (error && control.getAttribute('aria-describedby') === error.id) {
-          control.removeAttribute('aria-describedby');
-        }
       }
-    });
+    } else {
+      error.textContent = '';
+      error.hidden = true;
+      field.classList.remove('is-invalid');
+      if (control) {
+        control.setAttribute('aria-invalid', 'false');
+        control.removeAttribute('aria-describedby');
+      }
+    }
   }
 
-  function validateGroup(group) {
-    var first = group.controls[0];
-    var required = group.controls.some(function (c) { return c.required; });
-
-    if (first.type === 'radio') {
-      var chosen = group.controls.some(function (c) { return c.checked; });
-      return required && !chosen ? 'Please choose one option.' : '';
-    }
-
-    if (first.type === 'checkbox') {
-      return required && !first.checked ? 'Please tick this box to continue.' : '';
-    }
-
-    var value = (first.value || '').trim();
-    if (required && !value) {
-      return 'This field is required.';
-    }
-    if (value && first.type === 'email' && !EMAIL_RE.test(value)) {
-      return 'Enter a valid email address, for example name@example.com.';
-    }
-
-    var min = parseInt(first.getAttribute('minlength'), 10);
-    if (!isNaN(min) && value && value.length < min) {
-      return 'Please enter at least ' + min + ' characters (currently ' + value.length + ').';
-    }
-
-    return '';
-  }
-
-  function labelFor(group) {
-    var control = group.controls[0];
-    var text = '';
-
-    if (control.id) {
-      var label = doc.querySelector('label[for="' + cssEscape(control.id) + '"]');
-      if (label) text = label.textContent;
-    }
-    if (!text && group.host.querySelector) {
-      var legend = group.host.querySelector('legend');
-      if (legend) text = legend.textContent;
-    }
-
-    text = text.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
-    return text || humanize(group.name);
-  }
-
-  function valueFor(group) {
-    var first = group.controls[0];
-
-    if (first.type === 'radio') {
-      var chosen = group.controls.filter(function (c) { return c.checked; })[0];
-      return chosen ? chosen.value : '';
-    }
-
-    if (first.type === 'checkbox') {
-      return group.controls
-        .filter(function (c) { return c.checked; })
-        .map(function (c) { return c.value && c.value !== 'on' ? c.value : 'Yes'; })
-        .join(', ');
-    }
-
-    if (first.tagName === 'SELECT') {
-      var option = first.selectedIndex >= 0 ? first.options[first.selectedIndex] : null;
-      return option && option.value !== '' ? option.text.trim() : '';
-    }
-
-    return (first.value || '').trim();
-  }
-
-  function setStatus(status, kind, text) {
-    if (!status) return;
-    status.textContent = '';
-    status.setAttribute('data-state', kind);
-    status.hidden = false;
-
-    var p = doc.createElement('p');
-    p.textContent = text;
-    status.appendChild(p);
-  }
-
-  function addStatusLink(status, href, label) {
-    if (!status) return;
-    var a = doc.createElement('a');
-    a.className = 'btn btn-ghost';
-    a.href = href;
-    a.textContent = label;
-    status.appendChild(a);
-  }
-
-  function initInquiryForm() {
+  function initInquiryForms() {
     toArray(doc.querySelectorAll('form[data-inquiry-form]')).forEach(function (form) {
       var email = (form.getAttribute('data-email') || '').trim();
-      var whatsapp = (form.getAttribute('data-whatsapp') || '').replace(/[^\d]/g, '');
-      var status = form.querySelector('[data-form-status]');
-      var groups = buildGroups(form);
-      var names = Object.keys(groups);
+      var whatsapp = (form.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
+      var attempted = false;
 
-      function check(group) {
-        var message = validateGroup(group);
-        setFieldError(group, message);
-        return message === '';
+      var status = form.querySelector('[data-form-status]') || doc.querySelector('[data-form-status]');
+      if (!status) {
+        status = doc.createElement('div');
+        status.setAttribute('data-form-status', '');
+        form.insertAdjacentElement('afterend', status);
+      }
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+      status.hidden = true;
+
+      function fields() {
+        return toArray(form.querySelectorAll('.field'));
       }
 
-      names.forEach(function (name) {
-        var group = groups[name];
-        group.controls.forEach(function (control) {
-          control.addEventListener('blur', function () {
-            group.touched = true;
-            check(group);
-          });
-          control.addEventListener('change', function () {
-            if (group.touched) check(group);
-          });
+      function buildBrief() {
+        var lines = [];
+        fields().forEach(function (field) {
+          var value = fieldValue(field);
+          var control = usableControls(field)[0];
+          if (value && control) {
+            lines.push(labelFor(field, control) + ': ' + value);
+          }
         });
-      });
+        return 'Hello Conduit Automation team,\n\n' + lines.join('\n') +
+          '\n\nPlease get in touch to talk through the next steps.\n\nThank you.';
+      }
+
+      function showBrief() {
+        var body = buildBrief();
+        var mailHref = 'mailto:' + email + '?subject=' + encodeURIComponent(SUBJECT) +
+          '&body=' + encodeURIComponent(body);
+
+        status.textContent = '';
+        status.className = 'status is-success';
+
+        var title = doc.createElement('p');
+        title.className = 'status-title';
+        title.textContent = 'Your brief is ready.';
+
+        var text = doc.createElement('p');
+        text.textContent = 'Send it to our team in one tap. We review every brief ourselves and follow up with you.';
+
+        var actions = doc.createElement('div');
+        actions.className = 'actions';
+
+        var mail = doc.createElement('a');
+        mail.className = 'btn btn-primary';
+        mail.href = mailHref;
+        mail.textContent = 'Send by email';
+        actions.appendChild(mail);
+
+        if (whatsapp) {
+          var wa = doc.createElement('a');
+          wa.className = 'btn btn-ghost';
+          wa.href = 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(body);
+          wa.target = '_blank';
+          wa.rel = 'noopener noreferrer';
+          wa.textContent = 'Send on WhatsApp';
+          actions.appendChild(wa);
+        }
+
+        status.appendChild(title);
+        status.appendChild(text);
+        status.appendChild(actions);
+        status.hidden = false;
+        status.setAttribute('tabindex', '-1');
+        status.focus({ preventScroll: true });
+      }
+
+      form.setAttribute('novalidate', '');
 
       form.addEventListener('submit', function (event) {
         event.preventDefault();
+        attempted = true;
 
         var firstBad = null;
-        names.forEach(function (name) {
-          var group = groups[name];
-          group.touched = true;
-          if (!check(group) && !firstBad) firstBad = group.controls[0];
+        fields().forEach(function (field) {
+          var message = fieldProblem(field);
+          setFieldError(field, message);
+          if (message && !firstBad) firstBad = field;
         });
 
         if (firstBad) {
-          setStatus(status, 'error', 'Please check the highlighted fields.');
-          firstBad.focus();
+          var control = usableControls(firstBad)[0];
+          if (control) control.focus();
+          status.hidden = true;
           return;
         }
 
-        var lines = [];
-        names.forEach(function (name) {
-          var group = groups[name];
-          var value = valueFor(group);
-          if (value) lines.push(labelFor(group) + ': ' + value);
-        });
-
-        var body = 'Hello Conduit team, I would like to discuss a project.\n\n' + lines.join('\n');
-
-        setStatus(status, 'success',
-          'Thank you. Your brief is ready. Open one of the options below to send it to the team, ' +
-          'and we will reply to confirm the next steps.');
-
-        if (email) {
-          addStatusLink(status, 'mailto:' + email + '?subject=' + encodeURIComponent(SUBJECT) +
-            '&body=' + encodeURIComponent(body), 'Send by email');
-        }
-        if (whatsapp) {
-          addStatusLink(status, 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(body),
-            'Send on WhatsApp');
-        }
-
-        if (status && status.focus) {
-          status.setAttribute('tabindex', '-1');
-          status.focus({ preventScroll: false });
-        }
+        showBrief();
       });
+
+      // After a first attempt, each field re-checks itself as the visitor corrects it.
+      form.addEventListener('input', recheck);
+      form.addEventListener('change', recheck);
+
+      function recheck(event) {
+        if (!attempted) return;
+        var field = event.target.closest ? event.target.closest('.field') : null;
+        if (field) setFieldError(field, fieldProblem(field));
+      }
     });
   }
 
   /* ---------- Boot ---------- */
 
   ready(function () {
-    initMenu();
     initHeader();
+    initMenu();
     initScrollProgress();
     initAnchors();
-    initReveal();
-    initFaq();
+    initPageTransitions();
+    initParallax();
+    initTimelineFill();
     initPriceToggle();
+    initPlanPicker();
     initPlanSelect();
+    initFaq();
     initMagnetic();
     initTilt();
     initScrollableTables();
-    initInquiryForm();
+    initInquiryForms();
+    initReveal();
   });
 })();

@@ -21,6 +21,8 @@
 <main id="main">
 <section class="hero" aria-labelledby="hero-title">
   <div class="hero-bg" aria-hidden="true">
+    <div class="glow" data-parallax="0.12" style="top: -8%; left: -10%;"></div>
+    <div class="glow" data-parallax="0.08" style="top: 40%; right: -12%;"></div>
     <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" focusable="false">
       <g fill="none" stroke="rgba(157,187,214,0.2)" stroke-width="1">
         <path d="M0 120 C 200 60, 320 200, 520 140 S 780 80, 800 160"/>
@@ -39,7 +41,8 @@
     <div class="hero-copy">
       <span class="badge">Conduit Automation</span>
       <h1 id="hero-title">Automate Everything. Focus on What Matters.</h1>
-      <p class="lead">We design and build custom automation systems that save your team time, reduce repetitive work and help your business grow. One dedicated team works on your project from the first conversation to launch, prepares everything it needs and follows up with you afterwards.</p>
+      <p class="lead">We build custom automation systems that eliminate repetitive work, connect your tools, and help your business scale.</p>
+      <p>One dedicated team works on your project from the first conversation to launch. It prepares everything, keeps you informed at each step and follows up with you after launch.</p>
       <div class="actions">
         <a class="btn btn-primary" href="contact.html" data-magnetic>Start Your Project</a>
         <a class="btn btn-ghost" href="services.html" data-magnetic>Explore Our Services</a>
@@ -71,12 +74,25 @@
   </div>
 </section>
 
+<nav class="section reveal" aria-label="On this page">
+  <div class="container">
+    <ul class="chips">
+      <li><a href="#what-we-automate">What we automate</a></li>
+      <li><a href="#why-choose-us">Why choose us</a></li>
+      <li><a href="#how-it-works">How it works</a></li>
+      <li><a href="#pricing-preview">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="#inquiry">Project inquiry</a></li>
+    </ul>
+  </div>
+</nav>
+
 <section class="section reveal" aria-labelledby="intro-title">
   <div class="container">
-    <span class="eyebrow">About this approach</span>
+    <span class="eyebrow">Our approach</span>
     <h2 class="section-title" id="intro-title">Technology that fits your business.</h2>
     <p class="lead">We don't believe businesses should adapt to complicated software. We build technology that adapts to the way businesses actually work.</p>
-    <p class="actions"><a class="btn btn-ghost" href="about.html">Meet the approach behind our work</a></p>
+    <p class="actions"><a class="btn btn-ghost" href="about.html" data-magnetic>Meet the approach behind our work</a></p>
   </div>
 </section>
 
@@ -84,7 +100,7 @@
   <div class="container">
     <span class="eyebrow">Business benefits</span>
     <h2 class="section-title" id="benefits-title">Less manual work. More time for what matters.</h2>
-    <p class="lead">We build custom automation systems that eliminate repetitive work, connect your tools, and help your business scale. Automation is most valuable when it removes the steps nobody should have to repeat by hand.</p>
+    <p class="lead">Automation is most valuable when it removes the steps nobody should have to repeat by hand. Our team designs each system around the work your people already do.</p>
     <div class="grid grid-4">
       <article class="card">
         <h3>Time saved</h3>
@@ -148,7 +164,7 @@
       <article class="card"><h4>Custom software and internal tools</h4><p>Purpose-built tools for how your team works.</p></article>
     </div>
 
-    <p class="note"><strong>Have an idea that isn't listed?</strong> Describe it to our team. Any automation idea can be requested, even if it is not on this page.</p>
+    <p class="note"><strong>Have an idea that isn't listed?</strong> Describe it to our team. Any automation idea can be requested, even if it is not on this page. <a href="#inquiry">Tell us about it</a>.</p>
   </div>
 </section>
 
@@ -160,40 +176,40 @@
       <article class="card">
         <h3>AI Agents</h3>
         <p>Our team builds agents that research, draft and classify within the boundaries you define.</p>
-        <a class="btn btn-ghost" href="services.html">Learn more<span class="sr-only"> about AI Agents</span></a>
+        <a class="btn btn-ghost" href="services.html" data-magnetic>Learn more<span class="sr-only"> about AI Agents</span></a>
       </article>
       <article class="card">
         <h3>Workflow Automation</h3>
         <p>Multi-step processes linked together so work moves forward without manual handoffs.</p>
-        <a class="btn btn-ghost" href="services.html">Learn more<span class="sr-only"> about Workflow Automation</span></a>
+        <a class="btn btn-ghost" href="services.html" data-magnetic>Learn more<span class="sr-only"> about Workflow Automation</span></a>
       </article>
       <article class="card">
         <h3>Lead Generation</h3>
         <p>Capture, qualify and route enquiries into a consistent follow-up process.</p>
-        <a class="btn btn-ghost" href="services.html">Learn more<span class="sr-only"> about Lead Generation</span></a>
+        <a class="btn btn-ghost" href="services.html" data-magnetic>Learn more<span class="sr-only"> about Lead Generation</span></a>
       </article>
       <article class="card">
         <h3>API Integrations</h3>
         <p>Connect websites, applications and business tools into one reliable data flow.</p>
-        <a class="btn btn-ghost" href="services.html">Learn more<span class="sr-only"> about API Integrations</span></a>
+        <a class="btn btn-ghost" href="services.html" data-magnetic>Learn more<span class="sr-only"> about API Integrations</span></a>
       </article>
     </div>
   </div>
 </section>
 
-<section class="section reveal" aria-labelledby="why-title">
+<section class="section reveal" id="why-choose-us" aria-labelledby="why-title">
   <div class="container">
     <span class="eyebrow">Why choose us</span>
     <h2 class="section-title" id="why-title">Built around the way your business works.</h2>
     <p class="lead">What sets our team apart is how we work with you, from the first conversation through every stage that follows.</p>
-    <ol class="grid grid-3">
-      <li class="card"><h3>Custom-built automation</h3><p>Solutions are designed around your actual workflow, not a template.</p></li>
-      <li class="card"><h3>End-to-end automation</h3><p>Multiple steps connected into one coordinated system, handled by one team.</p></li>
-      <li class="card"><h3>Smart workflows where they add value</h3><p>Our team uses automated tools only where they create real value for your process.</p></li>
-      <li class="card"><h3>Flexible integrations</h3><p>Websites, APIs, applications and business tools connected as your needs require.</p></li>
-      <li class="card"><h3>Human-controlled automation</h3><p>Approval checkpoints are placed wherever a person should decide.</p></li>
-      <li class="card"><h3>Scalable architecture</h3><p>Systems designed to grow alongside your business.</p></li>
-      <li class="card"><h3>One destination for multiple needs</h3><p>Discuss different kinds of projects with one team instead of a single service.</p></li>
+    <ol class="grid grid-3" aria-label="Our seven principles">
+      <li class="card"><span class="eyebrow">01</span><h3>Custom-built automation</h3><p>Solutions are designed around your actual workflow, not a template.</p></li>
+      <li class="card"><span class="eyebrow">02</span><h3>End-to-end automation</h3><p>Multiple steps connected into one coordinated system, handled by one team.</p></li>
+      <li class="card"><span class="eyebrow">03</span><h3>Smart workflows where they add value</h3><p>Our team uses automated tools only where they create real value for your process.</p></li>
+      <li class="card"><span class="eyebrow">04</span><h3>Flexible integrations</h3><p>Websites, APIs, applications and business tools connected as your needs require.</p></li>
+      <li class="card"><span class="eyebrow">05</span><h3>Human-controlled automation</h3><p>Approval checkpoints are placed wherever a person should decide.</p></li>
+      <li class="card"><span class="eyebrow">06</span><h3>Scalable architecture</h3><p>Systems designed to grow alongside your business.</p></li>
+      <li class="card"><span class="eyebrow">07</span><h3>One destination for multiple needs</h3><p>Discuss different kinds of projects with one team instead of a single service.</p></li>
     </ol>
   </div>
 </section>
@@ -203,7 +219,7 @@
     <span class="eyebrow">How it works</span>
     <h2 class="section-title" id="process-title">From first conversation to a working system.</h2>
     <p class="lead">One team takes your project through every step. We prepare the design, build and testing, keep you informed at each stage and follow up after launch.</p>
-    <ol class="timeline">
+    <ol class="timeline" aria-label="Project steps">
       <li class="step">
         <span class="step-tag">STEP 1</span>
         <h3>DISCOVER</h3>
@@ -269,8 +285,8 @@
     <p class="lead">The amounts below are suggested launch prices, shown for planning only. They are editable and are not current company prices. Final pricing depends on complexity, integrations, workload and maintenance.</p>
 
     <div class="actions" data-price-toggle role="group" aria-label="Billing cycle">
-      <button class="btn btn-ghost" type="button" data-billing="monthly" aria-pressed="true">Monthly</button>
-      <button class="btn btn-ghost" type="button" data-billing="yearly" aria-pressed="false">Yearly</button>
+      <button class="btn btn-ghost" type="button" data-billing="monthly" aria-pressed="true" data-magnetic>Monthly</button>
+      <button class="btn btn-ghost" type="button" data-billing="yearly" aria-pressed="false" data-magnetic>Yearly</button>
     </div>
 
     <div class="grid grid-3">
@@ -285,7 +301,7 @@
           <li>Integration with the tools you already use</li>
           <li>Launch with a clear handover</li>
         </ul>
-        <a class="btn btn-ghost" href="contact.html">Discuss This Plan</a>
+        <a class="btn btn-ghost" href="contact.html" data-magnetic>Discuss This Plan</a>
       </article>
       <article class="card price-card">
         <h3>PROFESSIONAL</h3>
@@ -298,7 +314,7 @@
           <li>Custom dashboards and reporting</li>
           <li>Follow-up with the team after launch</li>
         </ul>
-        <a class="btn btn-ghost" href="contact.html">Discuss This Plan</a>
+        <a class="btn btn-ghost" href="contact.html" data-magnetic>Discuss This Plan</a>
       </article>
       <article class="card price-card">
         <h3>ENTERPRISE</h3>
@@ -311,9 +327,19 @@
           <li>Custom internal tools and software</li>
           <li>Scope, phases and support agreed with the team</li>
         </ul>
-        <a class="btn btn-ghost" href="contact.html">Discuss This Plan</a>
+        <a class="btn btn-ghost" href="contact.html" data-magnetic>Discuss This Plan</a>
       </article>
     </div>
+
+    <div class="card glass" aria-labelledby="included-title">
+      <h3 id="included-title">Included in every project</h3>
+      <div class="grid grid-3">
+        <p><strong>Approved design first</strong><br>Nothing is built until you have reviewed and approved the workflow plan.</p>
+        <p><strong>One team, start to finish</strong><br>The same team takes your project from discovery through testing and launch.</p>
+        <p><strong>Follow-up after launch</strong><br>The team stays in touch and provides the support agreed for your project.</p>
+      </div>
+    </div>
+
     <p class="note">Subscriptions are not yet available to purchase. These plans are for planning. Contact the team to discuss which option fits your project.</p>
     <p class="actions"><a class="btn btn-primary" href="pricing.html" data-magnetic>View Full Pricing</a></p>
   </div>
@@ -322,6 +348,7 @@
 <section class="section reveal" aria-labelledby="cta-title">
   <div class="container">
     <div class="cta-band">
+      <div class="glow" data-parallax="0.1" aria-hidden="true"></div>
       <div>
         <h2 id="cta-title">Describe your workflow. We'll shape the solution.</h2>
         <p>Tell us what takes too long, which tools are involved and what you want to change. Our team will come back to you with the next practical step.</p>
@@ -331,7 +358,7 @@
   </div>
 </section>
 
-<section class="section reveal" aria-labelledby="faq-title">
+<section class="section reveal" id="faq" aria-labelledby="faq-title">
   <div class="container">
     <span class="eyebrow">FAQ</span>
     <h2 class="section-title" id="faq-title">Common questions.</h2>
@@ -361,15 +388,15 @@
         </div>
       </div>
       <div class="faq-item">
-        <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-5" id="faq-q-5">How can I get in touch?</button></h3>
+        <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-5" id="faq-q-5">Are subscriptions available yet?</button></h3>
         <div class="faq-a" id="faq-a-5" role="region" aria-labelledby="faq-q-5">
-          <p>Use the <a href="index.html#inquiry">project inquiry form</a> on this page, email <a href="mailto:ywmrhino@gmail.com">ywmrhino@gmail.com</a>, call <a href="tel:+96894865005">+968 94865005</a>, or message us on <a href="https://wa.me/96894865005">WhatsApp</a>.</p>
+          <p>Not yet. Pricing is presented for planning. To get started, contact the team and we will agree the option that fits your project.</p>
         </div>
       </div>
       <div class="faq-item">
-        <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-6" id="faq-q-6">Are subscriptions available yet?</button></h3>
+        <h3><button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-6" id="faq-q-6">How can I get in touch?</button></h3>
         <div class="faq-a" id="faq-a-6" role="region" aria-labelledby="faq-q-6">
-          <p>Not yet for purchase. The plans on this site are presented for planning. To discuss your needs or a plan, contact the team directly.</p>
+          <p>Use the <a href="#inquiry">project inquiry form</a> on this page, email <a href="mailto:ywmrhino@gmail.com">ywmrhino@gmail.com</a>, call <a href="tel:+96894865005">+968 94865005</a>, or message us on <a href="https://wa.me/96894865005">WhatsApp</a>.</p>
         </div>
       </div>
     </div>
@@ -380,31 +407,31 @@
   <div class="container">
     <span class="eyebrow">Project inquiry</span>
     <h2 class="section-title" id="inquiry-title">Tell us about your project.</h2>
-    <p class="lead">Share the basics and our team will review your inquiry and reply with the next step. Your details are checked in your browser first. For an immediate response, use the email, phone or WhatsApp options below.</p>
+    <p class="lead">Share a few details and our team will review them and reply to you using your preferred contact method.</p>
 
-    <form class="form" data-inquiry-form data-email="ywmrhino@gmail.com" data-whatsapp="96894865005" novalidate>
+    <form data-inquiry-form data-email="ywmrhino@gmail.com" data-whatsapp="96894865005" novalidate>
       <div class="grid grid-2">
         <div class="field">
-          <label for="f-name">Full name</label>
-          <input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="e-name">
+          <label for="full-name">Full name</label>
+          <input id="full-name" name="full-name" type="text" autocomplete="name" required aria-describedby="full-name-error">
         </div>
-        <p class="error" role="alert" id="e-name"></p>
+        <p class="error" role="alert" id="full-name-error"></p>
 
         <div class="field">
-          <label for="f-email">Email address</label>
-          <input id="f-email" name="email" type="email" autocomplete="email" required aria-describedby="e-email">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
         </div>
-        <p class="error" role="alert" id="e-email"></p>
+        <p class="error" role="alert" id="email-error"></p>
 
         <div class="field">
-          <label for="f-company">Company name (optional)</label>
-          <input id="f-company" name="company" type="text" autocomplete="organization" aria-describedby="e-company">
+          <label for="company">Company name (optional)</label>
+          <input id="company" name="company" type="text" autocomplete="organization" aria-describedby="company-error">
         </div>
-        <p class="error" role="alert" id="e-company"></p>
+        <p class="error" role="alert" id="company-error"></p>
 
         <div class="field">
-          <label for="f-type">Type of automation required</label>
-          <select id="f-type" name="type" required aria-describedby="e-type">
+          <label for="automation-type">Type of automation required</label>
+          <select id="automation-type" name="automation-type" required aria-describedby="automation-type-error">
             <option value="">Choose an option</option>
             <option>AI Automation</option>
             <option>Business Automation</option>
@@ -418,49 +445,48 @@
             <option>Custom Automation Systems</option>
           </select>
         </div>
-        <p class="error" role="alert" id="e-type"></p>
+        <p class="error" role="alert" id="automation-type-error"></p>
 
         <div class="field">
-          <label for="f-budget">Project budget</label>
-          <select id="f-budget" name="budget" required aria-describedby="e-budget">
+          <label for="budget">Project budget</label>
+          <select id="budget" name="budget" required aria-describedby="budget-error">
             <option value="">Choose an option</option>
-            <option>Not sure yet</option>
             <option>Under USD 1,000</option>
             <option>USD 1,000 to USD 5,000</option>
             <option>USD 5,000 or more</option>
+            <option>Not sure yet</option>
           </select>
         </div>
-        <p class="error" role="alert" id="e-budget"></p>
+        <p class="error" role="alert" id="budget-error"></p>
 
         <div class="field">
-          <label for="f-contact">Preferred contact method</label>
-          <select id="f-contact" name="contact" required aria-describedby="e-contact">
+          <label for="preferred-contact">Preferred contact method</label>
+          <select id="preferred-contact" name="preferred-contact" required aria-describedby="preferred-contact-error">
             <option value="">Choose an option</option>
             <option>Email</option>
-            <option>Phone</option>
+            <option>Phone call</option>
             <option>WhatsApp</option>
           </select>
         </div>
-        <p class="error" role="alert" id="e-contact"></p>
+        <p class="error" role="alert" id="preferred-contact-error"></p>
       </div>
 
       <div class="field">
-        <label for="f-desc">Project description</label>
-        <textarea id="f-desc" name="description" rows="5" required aria-describedby="e-desc"></textarea>
+        <label for="description">Project description</label>
+        <textarea id="description" name="description" rows="6" required aria-describedby="description-error"></textarea>
       </div>
-      <p class="error" role="alert" id="e-desc"></p>
+      <p class="error" role="alert" id="description-error"></p>
 
-      <div class="actions">
-        <button class="btn btn-primary" type="submit" data-magnetic>Send Inquiry</button>
-      </div>
+      <p class="actions"><button class="btn btn-primary" type="submit" data-magnetic>Send Inquiry</button></p>
       <div class="form-status" data-form-status role="status" aria-live="polite"></div>
+      <p class="note">Your details are checked in your browser. Until the form is connected to a message service, you can also reach the team directly using the options below.</p>
     </form>
 
-    <div class="actions">
-      <a class="btn btn-ghost" href="mailto:ywmrhino@gmail.com">Email ywmrhino@gmail.com</a>
-      <a class="btn btn-ghost" href="tel:+96894865005">Call +968 94865005</a>
-      <a class="btn btn-ghost" href="https://wa.me/96894865005">Message us on WhatsApp</a>
-    </div>
+    <ul class="chips" aria-label="Direct contact options">
+      <li><a href="mailto:ywmrhino@gmail.com">ywmrhino@gmail.com</a></li>
+      <li><a href="tel:+96894865005">+968 94865005</a></li>
+      <li><a href="https://wa.me/96894865005">WhatsApp</a></li>
+    </ul>
   </div>
 </section>
 </main>

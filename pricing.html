@@ -20,19 +20,23 @@
 <header class="site-header"><a class="brand" href="index.html" aria-label="Conduit Automation"><img src="assets/logo.svg" alt="" width="32" height="32"><span>Conduit Automation</span></a><button class="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><span></span><span></span></button><nav id="site-nav" class="site-nav" aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="services.html">Services</a></li><li><a href="pricing.html" aria-current="page">Pricing</a></li><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li></ul><a class="btn btn-primary" href="contact.html">Start Your Project</a></nav></header>
 <main id="main">
 <section class="hero reveal" aria-labelledby="pricing-hero-title">
+  <span class="glow" data-parallax="0.12" aria-hidden="true"></span>
   <div class="container grid grid-2">
     <div>
-      <span class="eyebrow">Pricing</span>
-      <h1 id="pricing-hero-title">Suggested launch prices to help you plan your automation</h1>
-      <p class="lead">Conduit Automation: We build custom automation systems that eliminate repetitive work, connect your tools, and help your business scale.</p>
+      <span class="eyebrow">Conduit Automation &middot; Pricing</span>
+      <h1 id="pricing-hero-title">Clear pricing, with a team that builds and follows up with you</h1>
+      <p class="lead">We build custom automation systems that eliminate repetitive work, connect your tools, and help your business scale.</p>
       <div class="note">
-        <p><strong>Suggested launch prices, not existing subscriptions.</strong> The figures on this page are for planning. You cannot buy these plans on this website yet, and no payment is taken here. Pricing connects you with our team.</p>
+        <p><strong>These are suggested launch prices for planning.</strong> They are not existing published subscriptions, you cannot purchase them on this website, and no payment is taken here. Pricing connects you with our team, who confirm the scope and final price with you in writing.</p>
       </div>
-      <nav class="chips" aria-label="Jump to a pricing section">
-        <a href="#plans">Plans</a>
-        <a href="#comparison">Compare plans</a>
-        <a href="#custom-project">Custom Project</a>
-        <a href="#pricing-faq">Pricing questions</a>
+      <nav aria-label="Jump to a pricing section">
+        <ul class="chips">
+          <li><a href="#plans">Plans</a></li>
+          <li><a href="#comparison">Compare plans</a></li>
+          <li><a href="#process">How we work</a></li>
+          <li><a href="#custom-project">Custom Project</a></li>
+          <li><a href="#pricing-faq">Pricing questions</a></li>
+        </ul>
       </nav>
       <div class="actions">
         <a class="btn btn-primary" href="contact.html" data-magnetic>Start Your Project</a>
@@ -61,40 +65,20 @@
       </svg>
     </div>
   </div>
-  <div class="container">
-    <h2 class="section-title">How working with us starts</h2>
-    <ol class="timeline grid grid-3" style="list-style:none; padding-left:0;">
-      <li class="card step">
-        <span class="badge">Step 1</span>
-        <h3 class="card-title">Pick a starting point</h3>
-        <p>Compare the STARTER, PROFESSIONAL and ENTERPRISE plans, or go straight to a Custom Project.</p>
-      </li>
-      <li class="card step">
-        <span class="badge">Step 2</span>
-        <h3 class="card-title">Talk to our team</h3>
-        <p>We review your workflow, tools and goals, then confirm the scope with you in writing.</p>
-      </li>
-      <li class="card step">
-        <span class="badge">Step 3</span>
-        <h3 class="card-title">We prepare the rest</h3>
-        <p>Our team builds, tests and launches your system, then follows up with you after handover.</p>
-      </li>
-    </ol>
-  </div>
 </section>
 
 <section class="section reveal" id="plans" aria-labelledby="plans-title">
   <div class="container">
     <span class="eyebrow">Plans</span>
-    <h2 id="plans-title" class="section-title">Choose the plan that matches your workload</h2>
-    <p class="lead">Every figure is a suggested launch price in USD, for planning. Switch between Monthly and Yearly to compare totals. Our team confirms the final scope for your project before any work begins.</p>
+    <h2 id="plans-title" class="section-title">Choose a plan to see what is included</h2>
+    <p class="lead">Each figure is a suggested launch price in USD, for planning. Switch between Monthly and Yearly to compare, then select a plan to see its details and what our team prepares for you.</p>
 
-    <div class="actions" data-price-toggle role="group" aria-label="Billing cycle" style="margin:1.5rem 0 2rem;">
+    <div class="actions" data-price-toggle role="group" aria-label="Billing cycle">
       <button type="button" class="btn btn-ghost" data-billing="monthly" aria-pressed="true">Monthly</button>
       <button type="button" class="btn btn-ghost" data-billing="yearly" aria-pressed="false">Yearly</button>
     </div>
 
-    <div class="grid grid-3">
+    <div class="grid grid-3" data-plan-picker>
       <article class="card price-card" aria-labelledby="plan-starter">
         <span class="badge">STARTER</span>
         <h3 id="plan-starter">STARTER</h3>
@@ -105,16 +89,11 @@
         <p class="price-note"><small data-monthly="Billed monthly" data-yearly="Billed yearly: $468 per year">Billed monthly</small></p>
         <p><small>Suggested launch price in USD, for planning.</small></p>
         <ul>
-          <li><strong>Workflows:</strong> up to 3, template-based and configured to your tools</li>
-          <li><strong>Connected tools:</strong> up to 3</li>
+          <li><strong>Workflows:</strong> up to 3</li>
           <li><strong>Support:</strong> email support</li>
-          <li><strong>Customization:</strong> configuration of standard workflows</li>
-          <li><strong>Approval checkpoints:</strong> one per workflow</li>
+          <li><strong>Customization:</strong> configured standard workflows</li>
         </ul>
-        <details>
-          <summary>What sets STARTER apart</summary>
-          <p>Fast, dependable setup for a focused process. Our team configures proven workflow templates around the tools you already use, so you start with a working system instead of a blank page.</p>
-        </details>
+        <button type="button" class="btn btn-ghost" data-plan-select="starter" aria-expanded="false" aria-controls="plan-detail-starter">View what's included</button>
         <a class="btn btn-ghost" href="contact.html" data-magnetic>Start Your Project</a>
       </article>
 
@@ -129,15 +108,10 @@
         <p><small>Suggested launch price in USD, for planning.</small></p>
         <ul>
           <li><strong>Workflows:</strong> up to 10, including multi-step workflows</li>
-          <li><strong>Connected tools:</strong> up to 8 tools and APIs</li>
           <li><strong>Support:</strong> priority email support and a scheduled review</li>
           <li><strong>Customization:</strong> tailored workflows built around your process</li>
-          <li><strong>Approval checkpoints:</strong> multiple per workflow</li>
         </ul>
-        <details>
-          <summary>What sets PROFESSIONAL apart</summary>
-          <p>Built for businesses running several connected processes. Our team designs multi-step workflows, adds AI steps where your process needs them, and reviews the system on a schedule.</p>
-        </details>
+        <button type="button" class="btn btn-ghost" data-plan-select="professional" aria-expanded="true" aria-controls="plan-detail-professional">View what's included</button>
         <a class="btn btn-primary" href="contact.html" data-magnetic>Start Your Project</a>
       </article>
 
@@ -152,26 +126,135 @@
         <p><small>Suggested launch price in USD, for planning.</small></p>
         <ul>
           <li><strong>Workflows:</strong> scoped per project and defined in the proposal</li>
-          <li><strong>Integrations:</strong> scoped per project, including custom APIs</li>
           <li><strong>Support:</strong> a dedicated coordinator under agreed terms</li>
           <li><strong>Customization:</strong> fully custom system architecture</li>
-          <li><strong>Approval checkpoints:</strong> configured for each process</li>
         </ul>
-        <details>
-          <summary>What sets ENTERPRISE apart</summary>
-          <p>For organisations that need a system designed around their own architecture. Our team plans the full scope with you, documents it in the proposal, and agrees the support terms before work starts.</p>
-        </details>
+        <button type="button" class="btn btn-ghost" data-plan-select="enterprise" aria-expanded="false" aria-controls="plan-detail-enterprise">View what's included</button>
         <a class="btn btn-ghost" href="contact.html" data-magnetic>Start Your Project</a>
       </article>
     </div>
 
-    <div class="card" style="margin-top:2rem;">
+    <div class="plan-details">
+      <div class="card" id="plan-detail-starter" data-plan-detail="starter" aria-labelledby="plan-detail-starter-title">
+        <span class="eyebrow">STARTER</span>
+        <h3 id="plan-detail-starter-title">What your STARTER plan includes</h3>
+        <div class="grid grid-2">
+          <div>
+            <h4>What sets STARTER apart</h4>
+            <p>Fast, dependable setup for a focused process. Our team configures proven workflow templates around the tools you already use, so you start with a working system instead of a blank page.</p>
+          </div>
+          <div>
+            <h4>Included in your subscription</h4>
+            <ul>
+              <li>Up to 3 workflows, template-based and configured to your tools</li>
+              <li>Up to 3 connected tools</li>
+              <li>Email support</li>
+              <li>Configuration of standard workflows</li>
+              <li>One approval checkpoint per workflow</li>
+            </ul>
+          </div>
+        </div>
+        <p class="price-block">
+          <span class="price" data-monthly="$49 / month" data-yearly="$39 / month">$49 / month</span>
+          <small data-monthly="Billed monthly" data-yearly="Billed yearly: $468 per year">Billed monthly</small>
+        </p>
+        <p><small>Suggested launch price in USD, for planning. Our team confirms the final price in writing.</small></p>
+        <a class="btn btn-primary" href="contact.html" data-magnetic>Talk about STARTER</a>
+      </div>
+
+      <div class="card" id="plan-detail-professional" data-plan-detail="professional" aria-labelledby="plan-detail-professional-title">
+        <span class="eyebrow">PROFESSIONAL</span>
+        <h3 id="plan-detail-professional-title">What your PROFESSIONAL plan includes</h3>
+        <div class="grid grid-2">
+          <div>
+            <h4>What sets PROFESSIONAL apart</h4>
+            <p>Built for businesses running several connected processes. Our team designs multi-step workflows, adds AI steps where your process needs them, and reviews the system on a schedule.</p>
+          </div>
+          <div>
+            <h4>Included in your subscription</h4>
+            <ul>
+              <li>Up to 10 workflows, including multi-step workflows</li>
+              <li>Up to 8 tools and APIs</li>
+              <li>Priority email support and a scheduled review</li>
+              <li>Tailored workflows built around your process</li>
+              <li>Multiple approval checkpoints per workflow</li>
+            </ul>
+          </div>
+        </div>
+        <p class="price-block">
+          <span class="price" data-monthly="$149 / month" data-yearly="$119 / month">$149 / month</span>
+          <small data-monthly="Billed monthly" data-yearly="Billed yearly: $1,428 per year">Billed monthly</small>
+        </p>
+        <p><small>Suggested launch price in USD, for planning. Our team confirms the final price in writing.</small></p>
+        <a class="btn btn-primary" href="contact.html" data-magnetic>Talk about PROFESSIONAL</a>
+      </div>
+
+      <div class="card" id="plan-detail-enterprise" data-plan-detail="enterprise" aria-labelledby="plan-detail-enterprise-title">
+        <span class="eyebrow">ENTERPRISE</span>
+        <h3 id="plan-detail-enterprise-title">What your ENTERPRISE plan includes</h3>
+        <div class="grid grid-2">
+          <div>
+            <h4>What sets ENTERPRISE apart</h4>
+            <p>For organisations that need a system designed around their own architecture. Our team plans the full scope with you, documents it in the proposal, and agrees the support terms before work starts.</p>
+          </div>
+          <div>
+            <h4>Included in your subscription</h4>
+            <ul>
+              <li>Workflows scoped per project and defined in the proposal</li>
+              <li>Integrations scoped per project, including custom APIs</li>
+              <li>A dedicated coordinator under agreed terms</li>
+              <li>Fully custom system architecture</li>
+              <li>Approval checkpoints configured for each process</li>
+            </ul>
+          </div>
+        </div>
+        <p class="price-block">
+          <span class="price" data-monthly="$899 / month" data-yearly="$749 / month">$899 / month</span>
+          <small data-monthly="Billed monthly" data-yearly="Billed yearly: $8,988 per year">Billed monthly</small>
+        </p>
+        <p><small>Suggested launch price in USD, for planning. Our team confirms the final price in writing.</small></p>
+        <a class="btn btn-primary" href="contact.html" data-magnetic>Talk about ENTERPRISE</a>
+      </div>
+    </div>
+
+    <div class="card">
       <h3>Included in every plan</h3>
       <ul>
         <li>Discovery with our team to agree the scope in writing</li>
         <li>Workflows designed, built, configured and tested by our team</li>
         <li>Launch with our team and follow-up after handover</li>
       </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" id="differentiators" aria-labelledby="differentiators-title">
+  <div class="container">
+    <span class="eyebrow">Why Conduit Automation</span>
+    <h2 id="differentiators-title" class="section-title">A team that works on your project from start to finish</h2>
+    <p class="lead">We don't believe businesses should adapt to complicated software. We build technology that adapts to the way businesses actually work.</p>
+    <div class="grid grid-3">
+      <article class="card">
+        <svg class="feature-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8DB6D6" stroke-width="1.6" aria-hidden="true" focusable="false">
+          <circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5"/>
+        </svg>
+        <h3>Our team builds your system</h3>
+        <p>Designing, building, configuring and testing your workflows is handled by our team on your project.</p>
+      </article>
+      <article class="card">
+        <svg class="feature-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D6BE8A" stroke-width="1.6" aria-hidden="true" focusable="false">
+          <rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>
+        </svg>
+        <h3>We prepare everything</h3>
+        <p>From the scope and proposal to connected tools and test examples, we prepare each part so you are not starting from a blank page.</p>
+      </article>
+      <article class="card">
+        <svg class="feature-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8DB6D6" stroke-width="1.6" aria-hidden="true" focusable="false">
+          <path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/>
+        </svg>
+        <h3>We follow up after launch</h3>
+        <p>Once your system is live, our team keeps following up with you. Maintenance follows the plan or agreement you choose.</p>
+      </article>
     </div>
   </div>
 </section>
@@ -257,7 +340,7 @@
   <div class="container">
     <span class="eyebrow">How we work</span>
     <h2 id="process-title" class="section-title">From first conversation to launch, our team stays with you</h2>
-    <p class="lead">We don't believe businesses should adapt to complicated software. We build technology that adapts to the way businesses actually work.</p>
+    <p class="lead">Every project follows the same five steps, whichever plan or Custom Project you choose.</p>
     <ol class="timeline">
       <li class="step">
         <span class="step-no">01</span>
@@ -381,7 +464,7 @@
         </div>
       </div>
     </div>
-    <p class="note">Plan names, suggested prices, currency (USD) and feature lists are driven from one editable data file, so figures can be updated as plans are confirmed. They may change before launch.</p>
+    <p class="note">Plan names, suggested prices, currency (USD) and feature lists are driven from one editable data file, so prices can be changed as plans are confirmed. They may change before launch.</p>
   </div>
 </section>
 
@@ -403,12 +486,14 @@
       <li><a href="tel:+96894865005">+968 94865005</a></li>
       <li><a href="https://wa.me/96894865005">WhatsApp</a></li>
     </ul>
-    <nav class="chips" aria-label="Site navigation" style="margin-top:1.5rem;">
-      <a href="index.html">Home</a>
-      <a href="services.html">Services</a>
-      <a href="pricing.html">Pricing</a>
-      <a href="about.html">About</a>
-      <a href="contact.html">Contact</a>
+    <nav aria-label="Site navigation">
+      <ul class="chips">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="services.html">Services</a></li>
+        <li><a href="pricing.html">Pricing</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
     </nav>
   </div>
 </section>
