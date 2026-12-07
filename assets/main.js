@@ -36,14 +36,16 @@
 
 /*
   Optional enhancements (not part of the contract above, all degrade to static content):
-  - Grid children, .highlights, .section-title, .cta-band, .form and .table-wrap reveal with a short stagger.
-    Anything already past the viewport edge is shown on the next scroll frame, so nothing stays hidden.
+  - Grid children, .highlights, .differentiators, .section-title, .cta-band, .form, .table-wrap and .reveal
+    elements reveal with a short stagger once they enter the screen. Anything already past the
+    viewport edge is shown on the next scroll frame, so nothing stays hidden.
   - [data-count]: counts up its own numeric text once visible. Only the number already in the
     markup is animated; nothing is invented.
   - [data-progress="0-100"]: fills a progress bar (.progress) to that real value once visible.
   - Same-page links (a[href^="#"]) scroll smoothly below the sticky header and move focus.
   - Sticky header compacts after scrolling; a thin reading-progress bar tracks page scroll.
   - Hamburger morphs to X (CSS). Mobile menu closes on link, Escape, outside tap or breakpoint change.
+  - Cards and [data-magnetic] buttons respond to the pointer on fine pointers only.
   - [data-select-plan] buttons inside a .price-card select that plan (legacy hook, still supported).
   - On a successful inquiry the status box offers mailto and WhatsApp links the visitor opens
     themselves. The script never sends anything over the network.
@@ -66,9 +68,9 @@
   var SUBJECT = 'Project inquiry - Conduit Automation';
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var PLAN_TINTS = {
-    starter: '#7FB2C9',
-    professional: '#C8AE7A',
-    enterprise: '#A9D9BC'
+    starter: '#7a7fad',
+    professional: '#5e6ad2',
+    enterprise: '#828fff'
   };
 
   var idCounter = 0;
@@ -100,9 +102,9 @@
 
   function runFrame() {
     frameQueued = false;
-    frameTasks.forEach(function (task) {
-      task();
-    });
+    for (var i = 0; i < frameTasks.length; i += 1) {
+      frameTasks[i]();
+    }
   }
 
   function requestFrame() {
@@ -135,6 +137,7 @@
 
     function setOpen(open) {
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
       nav.classList.toggle('is-open', open);
       doc.body.classList.toggle('menu-open', open && !desktop.matches);
     }
@@ -156,6 +159,7 @@
       }
     });
 
+    // Tapping outside the header (including the dimmed backdrop) closes the panel.
     doc.addEventListener('click', function (event) {
       if (isOpen() && !header.contains(event.target)) {
         setOpen(false);
@@ -293,7 +297,66 @@
     });
   }
 
-  /* ---------- Timeline progress: --tl follows how far the reader has scrolled through it ---------- */
+  /* ---------- Tilt for cards (fine pointers only): sets --tx / --ty, CSS applies them ---------- */
+
+  function initTilt() {
+    if (!canHover || prefersReduced) return;
+
+    var items = [];
+    toArray(doc.querySelectorAll('.card, .price-card')).forEach(function (card) {
+      var item = { el: card, tx: 0, ty: 0, dirty: false };
+
+      card.addEventListener('pointermove', function (event) {
+        var r = card.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        item.ty = ((event.clientX - r.left) / r.width - 0.5) * 6;
+        item.tx = -((event.clientY - r.top) / r.height - 0.5) * 6;
+        item.dirty = true;
+        requestFrame();
+      });
+
+      card.addEventListener('pointerleave', function () {
+        item.tx = 0;
+        item.ty = 0;
+        item.dirty = true;
+        requestFrame();
+      });
+
+      items.push(item);
+    });
+
+    if (!items.length) return;
+
+    onFrame(function () {
+      items.forEach(function (item) {
+        if (!item.dirty) return;
+        item.dirty = false;
+        item.el.style.setProperty('--tx', item.tx.toFixed(2) + 'deg');
+        item.el.style.setProperty('--ty', item.ty.toFixed(2) + 'deg');
+      });
+    });
+  }
+
+  /* ---------- Magnetic buttons (fine pointers only, small and capped) ---------- */
+
+  function initMagnetic() {
+    if (!canHover || prefersReduced) return;
+
+    toArray(doc.querySelectorAll('.btn[data-magnetic]')).forEach(function (btn) {
+      btn.addEventListener('pointermove', function (event) {
+        var r = btn.getBoundingClientRect();
+        var dx = clamp((event.clientX - (r.left + r.width / 2)) * 0.18, -8, 8);
+        var dy = clamp((event.clientY - (r.top + r.height / 2)) * 0.25, -6, 6);
+        btn.style.transform = 'translate3d(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px, 0)';
+      });
+
+      btn.addEventListener('pointerleave', function () {
+        btn.style.transform = '';
+      });
+    });
+  }
+
+  /* ---------- Timeline progress: --tl follows the scroll, steps are reached once they enter the screen ---------- */
 
   function initTimelineFill() {
     var timelines = toArray(doc.querySelectorAll('.timeline'));
@@ -310,16 +373,20 @@
     }
 
     onFrame(function () {
-      var anchor = win.innerHeight * 0.6;
+      var vh = win.innerHeight;
+      var anchor = vh * 0.6;
       timelines.forEach(function (tl) {
         var r = tl.getBoundingClientRect();
         var ratio = clamp((anchor - r.top) / Math.max(r.height, 1), 0, 1);
         tl.style.setProperty('--tl', ratio.toFixed(3));
 
-        // A step is "reached" once the progress line has passed its top edge.
+        // A step is reached once it has entered the lower part of the screen. Never removed again.
         toArray(tl.children).forEach(function (step) {
+          if (step.classList.contains('is-reached')) return;
           var sr = step.getBoundingClientRect();
-          step.classList.toggle('is-reached', anchor > sr.top);
+          if (sr.top < vh * 0.92) {
+            step.classList.add('is-reached');
+          }
         });
       });
     });
@@ -418,13 +485,15 @@
   var pending = [];
   var observer = null;
 
-  // Shows an element once and stops watching it.
+  // Shows an element once and stops watching it. Removes the stagger delay after the entrance,
+  // so hover transitions on that element are not delayed later.
   function settle(el) {
-    pending = pending.filter(function (entry) {
-      if (entry.el !== el) return true;
-      entry.show();
-      return false;
-    });
+    for (var i = pending.length - 1; i >= 0; i -= 1) {
+      if (pending[i].el === el) {
+        var entry = pending.splice(i, 1)[0];
+        entry.show();
+      }
+    }
     if (observer) observer.unobserve(el);
   }
 
@@ -438,11 +507,18 @@
     });
   }
 
+  function clearDelay(el) {
+    win.setTimeout(function () {
+      el.style.removeProperty('--d');
+      el.style.removeProperty('--sd');
+    }, 1800);
+  }
+
   function initReveal() {
-    // Timeline steps: CSS animates them, JS only sets the per-step delay.
+    // Timeline steps: CSS animates them, JS only sets the per-step delay (capped).
     toArray(doc.querySelectorAll('.timeline')).forEach(function (timeline) {
       toArray(timeline.children).forEach(function (step, index) {
-        step.style.setProperty('--sd', (index * 0.1).toFixed(2) + 's');
+        step.style.setProperty('--sd', (Math.min(index, 5) * 0.12).toFixed(2) + 's');
       });
     });
 
@@ -454,11 +530,11 @@
           return;
         }
         child.classList.add('reveal');
-        child.style.setProperty('--d', (Math.min(index, 5) * 0.07).toFixed(2) + 's');
+        child.style.setProperty('--d', (Math.min(index, 5) * 0.08).toFixed(2) + 's');
       });
     });
 
-    toArray(doc.querySelectorAll('.section-title, .cta-band, .form, .table-wrap')).forEach(function (el) {
+    toArray(doc.querySelectorAll('.section-title, .cta-band, .form, .table-wrap, .note')).forEach(function (el) {
       el.classList.add('reveal');
     });
 
@@ -470,13 +546,21 @@
         el: el,
         show: function () {
           el.classList.add('is-visible');
+          if (el.classList.contains('reveal')) clearDelay(el);
         }
       });
     });
 
     toArray(doc.querySelectorAll('[data-count], [data-progress]')).forEach(function (el) {
       var show = prepareMetric(el);
-      if (show) entries.push({ el: el, show: show });
+      if (show) {
+        entries.push({
+          el: el,
+          show: function () {
+            show();
+          }
+        });
+      }
     });
 
     onFrame(sweep);
@@ -589,337 +673,257 @@
     if (!buttons.length || !panels.length) return;
 
     var picker = doc.querySelector('[data-plan-picker]');
-    var panelByKey = {};
-    var buttonByKey = {};
 
+    // Panels by key (first one wins if a key is repeated)
+    var panelByKey = {};
     panels.forEach(function (panel) {
       var key = panel.getAttribute('data-plan-detail');
-      if (!panel.id) panel.id = uid('plan-' + key);
-      panel.style.setProperty('--plan-tint', PLAN_TINTS[key] || '#7FB2C9');
+      if (!key || panelByKey[key]) return;
       panelByKey[key] = panel;
+      if (!panel.id) panel.id = uid('plan-' + key);
     });
 
+    // Buttons by key; only keep keys that have a panel
+    var buttonByKey = {};
     buttons.forEach(function (button) {
       var key = button.getAttribute('data-plan-select');
-      if (!button.id) button.id = uid('plan-btn-' + key);
-      button.style.setProperty('--plan-tint', PLAN_TINTS[key] || '#7FB2C9');
+      if (!key || buttonByKey[key] || !panelByKey[key]) return;
       buttonByKey[key] = button;
-      if (panelByKey[key]) {
-        button.setAttribute('aria-controls', panelByKey[key].id);
-        panelByKey[key].setAttribute('role', 'region');
-        panelByKey[key].setAttribute('aria-labelledby', button.id);
-      }
+      if (!button.getAttribute('type')) button.setAttribute('type', 'button');
+      button.setAttribute('aria-controls', panelByKey[key].id);
     });
 
-    function show(key) {
-      buttons.forEach(function (button) {
-        var on = button.getAttribute('data-plan-select') === key;
+    // Drop panels that have no matching button, so only reachable plans exist.
+    Object.keys(panelByKey).forEach(function (key) {
+      if (!buttonByKey[key]) delete panelByKey[key];
+    });
+
+    var list = buttons.filter(function (button) {
+      var key = button.getAttribute('data-plan-select');
+      return key && buttonByKey[key] === button;
+    });
+    if (!list.length) return;
+
+    function keyOf(button) {
+      return button.getAttribute('data-plan-select');
+    }
+
+    var current = null;
+
+    function select(key) {
+      if (!panelByKey[key]) return;
+      current = key;
+
+      list.forEach(function (button) {
+        var on = keyOf(button) === key;
         button.setAttribute('aria-expanded', on ? 'true' : 'false');
         var card = button.closest('.price-card');
         if (card) card.classList.toggle('is-selected', on);
       });
 
-      panels.forEach(function (panel) {
-        panel.hidden = panel.getAttribute('data-plan-detail') !== key;
+      Object.keys(panelByKey).forEach(function (k) {
+        panelByKey[k].hidden = k !== key;
       });
 
-      var tint = PLAN_TINTS[key] || '#7FB2C9';
-      if (picker) {
-        picker.setAttribute('data-plan', key);
-        picker.style.setProperty('--plan-tint', tint);
-      }
+      if (picker) picker.setAttribute('data-plan-current', key);
+      if (PLAN_TINTS[key]) root.style.setProperty('--plan-tint', PLAN_TINTS[key]);
     }
 
-    var initial = null;
-    buttons.forEach(function (button) {
-      if (initial === null && button.getAttribute('aria-expanded') === 'true') {
-        initial = button.getAttribute('data-plan-select');
-      }
-    });
-    if (initial === null) {
-      initial = buttonByKey.professional ? 'professional' : buttons[0].getAttribute('data-plan-select');
+    // Initial plan: the button with aria-expanded="true", otherwise Professional, otherwise the first.
+    var initialKey = null;
+    var expanded = list.filter(function (button) {
+      return button.getAttribute('aria-expanded') === 'true';
+    })[0];
+    if (expanded) initialKey = keyOf(expanded);
+    if (!initialKey || !panelByKey[initialKey]) {
+      initialKey = panelByKey.professional ? 'professional' : keyOf(list[0]);
     }
 
-    show(initial);
-
-    buttons.forEach(function (button, index) {
-      var key = button.getAttribute('data-plan-select');
-
+    list.forEach(function (button, index) {
       button.addEventListener('click', function () {
-        show(key);
-      });
-
-      // Legacy hook inside a card, still supported.
-      toArray(button.querySelectorAll('[data-select-plan]')).forEach(function (inner) {
-        inner.addEventListener('click', function () {
-          show(key);
-        });
+        select(keyOf(button));
       });
 
       button.addEventListener('keydown', function (event) {
-        var count = buttons.length;
-        var next = null;
+        var target = null;
         switch (event.key) {
           case 'ArrowRight':
           case 'ArrowDown':
-            next = (index + 1) % count;
+            target = list[(index + 1) % list.length];
             break;
           case 'ArrowLeft':
           case 'ArrowUp':
-            next = (index - 1 + count) % count;
+            target = list[(index - 1 + list.length) % list.length];
             break;
           case 'Home':
-            next = 0;
+            target = list[0];
             break;
           case 'End':
-            next = count - 1;
+            target = list[list.length - 1];
             break;
           default:
             return;
         }
         event.preventDefault();
-        buttons[next].focus();
+        target.focus();
       });
     });
-  }
 
-  /* ---------- Tilt for .card and .price-card (fine pointers only, subtle) ---------- */
-
-  function initTilt() {
-    if (prefersReduced || !canHover) return;
-
-    toArray(doc.querySelectorAll('.card, .price-card')).forEach(function (el) {
-      var frame = 0;
-      var nx = 0;
-      var ny = 0;
-
-      function apply() {
-        frame = 0;
-        el.style.setProperty('--tx', (-ny * 4).toFixed(2) + 'deg');
-        el.style.setProperty('--ty', (nx * 5).toFixed(2) + 'deg');
-      }
-
-      el.addEventListener('pointermove', function (event) {
-        if (event.pointerType && event.pointerType !== 'mouse') return;
-        var r = el.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        nx = clamp((event.clientX - r.left) / r.width - 0.5, -0.5, 0.5);
-        ny = clamp((event.clientY - r.top) / r.height - 0.5, -0.5, 0.5);
-        if (!frame) frame = win.requestAnimationFrame(apply);
-      });
-
-      el.addEventListener('pointerleave', function () {
-        if (frame) win.cancelAnimationFrame(frame);
-        frame = 0;
-        el.style.removeProperty('--tx');
-        el.style.removeProperty('--ty');
+    // Legacy hook: [data-select-plan] inside a .price-card marks that card as selected.
+    toArray(doc.querySelectorAll('[data-select-plan]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var card = btn.closest('.price-card');
+        if (!card || !card.parentElement) return;
+        toArray(card.parentElement.querySelectorAll('.price-card')).forEach(function (c) {
+          c.classList.toggle('is-selected', c === card);
+        });
       });
     });
+
+    select(initialKey);
   }
 
-  /* ---------- Magnetic buttons (fine pointers only) ---------- */
+  /* ---------- Inquiry form: validates, then offers mailto / WhatsApp links. Never sends over the network. ---------- */
 
-  function initMagnetic() {
-    if (prefersReduced || !canHover) return;
+  function initInquiryForms() {
+    toArray(doc.querySelectorAll('form[data-inquiry-form]')).forEach(function (form) {
+      var email = (form.getAttribute('data-email') || '').trim();
+      var whatsapp = (form.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
+      var status = form.querySelector('[data-form-status]');
 
-    toArray(doc.querySelectorAll('.btn[data-magnetic]')).forEach(function (button) {
-      button.addEventListener('pointermove', function (event) {
-        if (event.pointerType && event.pointerType !== 'mouse') return;
-        var r = button.getBoundingClientRect();
-        var x = (event.clientX - r.left - r.width / 2) * 0.2;
-        var y = (event.clientY - r.top - r.height / 2) * 0.25;
-        button.style.transform = 'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, 0)';
+      var fields = toArray(form.querySelectorAll('input, select, textarea')).filter(function (field) {
+        return SKIP_TYPES.indexOf((field.type || '').toLowerCase()) === -1;
       });
 
-      button.addEventListener('pointerleave', function () {
-        button.style.transform = '';
-      });
-    });
-  }
-
-  /* ---------- Inquiry form: validation, then mailto / WhatsApp links the visitor opens themselves ---------- */
-
-  function initInquiry() {
-    var form = doc.querySelector('form[data-inquiry-form]');
-    if (!form) return;
-
-    var email = (form.getAttribute('data-email') || '').trim();
-    var whatsapp = (form.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
-
-    var status = doc.querySelector('[data-form-status]');
-    if (!status) {
-      status = doc.createElement('div');
-      status.className = 'form-status';
-      status.hidden = true;
-      form.insertAdjacentElement('afterend', status);
-    }
-    status.classList.add('form-status');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    status.setAttribute('tabindex', '-1');
-
-    function fields() {
-      return toArray(form.elements).filter(function (el) {
-        var tag = el.tagName;
-        if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') return false;
-        return SKIP_TYPES.indexOf((el.type || '').toLowerCase()) === -1;
-      });
-    }
-
-    function labelOf(field) {
-      var label = toArray(form.querySelectorAll('label')).filter(function (lab) {
-        return field.id && lab.htmlFor === field.id;
-      })[0];
-      if (!label) label = field.closest('label');
-      return label ? label.textContent.trim() : (field.name || 'Field');
-    }
-
-    function errorFor(field) {
-      var anchor = field.closest('.field') || field;
-      var next = anchor.nextElementSibling;
-      if (next && next.classList.contains('field-error')) return next;
-
-      var err = doc.createElement('p');
-      err.className = 'field-error';
-      err.id = uid('field-error');
-      anchor.insertAdjacentElement('afterend', err);
-      return err;
-    }
-
-    function problemWith(field) {
-      var type = (field.type || '').toLowerCase();
-      var required = field.required || field.getAttribute('aria-required') === 'true';
-
-      if (type === 'checkbox') {
-        return required && !field.checked ? 'Please tick this box to continue.' : '';
+      function errorFor(field) {
+        var wrap = field.closest('.field') || field;
+        var next = wrap.nextElementSibling;
+        if (!next || !next.classList.contains('field-error')) {
+          next = doc.createElement('p');
+          next.className = 'field-error';
+          next.id = uid('err');
+          wrap.parentNode.insertBefore(next, wrap.nextSibling);
+        }
+        return next;
       }
-      var value = (field.value || '').trim();
-      if (required && !value) {
-        return field.tagName === 'SELECT' ? 'Please choose an option.' : 'Please fill in this field.';
-      }
-      if (value && (type === 'email' || /email/i.test(field.name || ''))) {
-        if (!EMAIL_RE.test(value)) return 'Please enter a valid email address.';
-      }
-      return '';
-    }
 
-    function validate() {
-      var firstBad = null;
-      fields().forEach(function (field) {
-        var message = problemWith(field);
+      function message(field) {
+        var value = (field.value || '').trim();
+        if (field.required && !value) {
+          return field.tagName === 'SELECT' ? 'Please choose an option.' : 'This field is required.';
+        }
+        if (value && field.type === 'email' && !EMAIL_RE.test(value)) {
+          return 'Enter a valid email address.';
+        }
+        return '';
+      }
+
+      function check(field) {
+        var msg = message(field);
         var err = errorFor(field);
-        err.textContent = message;
-        if (message) {
+        err.textContent = msg;
+        if (msg) {
           field.setAttribute('aria-invalid', 'true');
           field.setAttribute('aria-describedby', err.id);
-          if (!firstBad) firstBad = field;
         } else {
           field.removeAttribute('aria-invalid');
           field.removeAttribute('aria-describedby');
         }
+        return !msg;
+      }
+
+      fields.forEach(function (field) {
+        errorFor(field);
+        field.addEventListener('blur', function () {
+          if (field.value || field.getAttribute('aria-invalid') === 'true') check(field);
+        });
+        field.addEventListener('input', function () {
+          if (field.getAttribute('aria-invalid') === 'true') check(field);
+        });
       });
-      return firstBad;
-    }
 
-    function clearStatus() {
-      while (status.firstChild) status.removeChild(status.firstChild);
-    }
-
-    function renderStatus(lines) {
-      var subject = SUBJECT;
-      var body = 'Hello team,\n\nI would like to discuss a project.\n\n' + lines.join('\n') + '\n';
-      var mailto = 'mailto:' + email + '?subject=' + encodeURIComponent(subject) +
-        '&body=' + encodeURIComponent(body);
-
-      clearStatus();
-
-      var heading = doc.createElement('p');
-      var strong = doc.createElement('strong');
-      strong.textContent = 'Thanks, your brief is in.';
-      heading.appendChild(strong);
-      status.appendChild(heading);
-
-      var text = doc.createElement('p');
-      text.textContent = 'Our team reviews every brief personally and follows up with you directly. ' +
-        'To send it over right away, use one of the options below.';
-      status.appendChild(text);
-
-      var actions = doc.createElement('div');
-      actions.className = 'actions';
-
-      if (email) {
-        var mail = doc.createElement('a');
-        mail.className = 'btn btn-primary';
-        mail.href = mailto;
-        mail.textContent = 'Send by email';
-        actions.appendChild(mail);
+      function labelOf(field) {
+        var label = field.labels && field.labels[0];
+        return (label ? label.textContent : field.name || field.placeholder || '').trim();
       }
 
-      if (whatsapp) {
-        var wa = doc.createElement('a');
-        wa.className = 'btn btn-ghost';
-        wa.href = 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(body);
-        wa.textContent = 'Send on WhatsApp';
-        actions.appendChild(wa);
+      function buildStatus(lines) {
+        if (!status) return;
+        var body = lines.join('\n');
+        status.textContent = '';
+        status.setAttribute('role', 'status');
+        status.setAttribute('tabindex', '-1');
+
+        var p = doc.createElement('p');
+        p.textContent = 'Thank you. The team has your details. Send them now by email or WhatsApp, and we will follow up with you.';
+        status.appendChild(p);
+
+        var actions = doc.createElement('div');
+        actions.className = 'actions';
+
+        if (email) {
+          var mail = doc.createElement('a');
+          mail.className = 'btn btn-primary';
+          mail.href = 'mailto:' + email + '?subject=' + encodeURIComponent(SUBJECT) +
+            '&body=' + encodeURIComponent(body);
+          mail.textContent = 'Send by email';
+          actions.appendChild(mail);
+        }
+
+        if (whatsapp.length >= 6) {
+          var wa = doc.createElement('a');
+          wa.className = 'btn btn-ghost';
+          wa.href = 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(body);
+          wa.textContent = 'Send on WhatsApp';
+          actions.appendChild(wa);
+        }
+
+        status.appendChild(actions);
+        status.hidden = false;
+        status.focus({ preventScroll: true });
       }
 
-      status.appendChild(actions);
-      status.hidden = false;
-      status.focus({ preventScroll: false });
-    }
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
 
-    form.setAttribute('novalidate', '');
+        var firstInvalid = null;
+        fields.forEach(function (field) {
+          var ok = check(field);
+          if (!ok && !firstInvalid) firstInvalid = field;
+        });
 
-    form.addEventListener('submit', function (event) {
-      event.preventDefault();
-
-      var bad = validate();
-      if (bad) {
-        bad.focus();
-        return;
-      }
-
-      var lines = [];
-      fields().forEach(function (field) {
-        if ((field.type || '').toLowerCase() === 'checkbox') {
-          if (field.checked) lines.push(labelOf(field));
+        if (firstInvalid) {
+          firstInvalid.focus();
           return;
         }
-        var value = (field.value || '').trim();
-        if (value) lines.push(labelOf(field) + ': ' + value);
+
+        var lines = [];
+        fields.forEach(function (field) {
+          var value = (field.value || '').trim();
+          if (value) lines.push(labelOf(field) + ': ' + value);
+        });
+
+        buildStatus(lines);
       });
-
-      renderStatus(lines);
-    });
-
-    // Live cleanup: once a field is fixed, its error clears on input.
-    form.addEventListener('input', function (event) {
-      var field = event.target;
-      if (!field || SKIP_TYPES.indexOf((field.type || '').toLowerCase()) !== -1) return;
-      if (field.getAttribute('aria-invalid') !== 'true') return;
-      var message = problemWith(field);
-      errorFor(field).textContent = message;
-      if (!message) field.removeAttribute('aria-invalid');
     });
   }
 
-  /* ---------- Boot ---------- */
+  /* ---------- Init ---------- */
 
   ready(function () {
-    initHeader();
     initMenu();
+    initHeader();
     initScrollProgress();
     initAnchors();
     initPageTransitions();
     initParallax();
-    initTimelineFill();
-    initReveal();
+    initTilt();
+    initMagnetic();
     initFaq();
     initPriceToggle();
     initPlanPicker();
-    initTilt();
-    initMagnetic();
-    initInquiry();
-    requestFrame();
+    initInquiryForms();
+    initTimelineFill();
+    initReveal();
   });
 })();
