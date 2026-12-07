@@ -28,6 +28,10 @@
   - Same-page links (a[href^="#"]) scroll smoothly below the sticky header and move focus.
   - Sticky header compacts after scrolling; a thin reading-progress bar tracks page scroll.
   - Hamburger morphs to X (CSS). Mobile menu closes on link, Escape, outside tap or breakpoint change.
+  - [data-select-plan] buttons inside a .price-card select that plan: the card gets .is-selected and
+    its [data-plan-details] panel (if present) opens. Only one plan is selected at a time.
+  - On a successful inquiry the status box offers mailto and WhatsApp links the visitor opens
+    themselves. The script never sends anything over the network.
 */
 (function () {
   'use strict';
@@ -67,6 +71,10 @@
     } else {
       fn();
     }
+  }
+
+  function cssEscape(value) {
+    return win.CSS && win.CSS.escape ? win.CSS.escape(value) : value.replace(/["\\]/g, '\\$&');
   }
 
   /* ---------- One shared scroll/resize loop (one listener, one animation frame) ---------- */
@@ -308,7 +316,7 @@
     return null;
   }
 
-  /* ---------- Scroll reveal: short threshold and margin, short stagger, never stuck hidden ---------- */
+  /* ---------- Scroll reveal: small threshold and margin, short stagger, never stuck hidden ---------- */
 
   var pending = [];
   var observer = null;
@@ -392,7 +400,7 @@
         records.forEach(function (record) {
           if (record.isIntersecting) settle(record.target);
         });
-      }, { threshold: 0, rootMargin: '0px 0px -2% 0px' });
+      }, { threshold: 0, rootMargin: '0px 0px -4% 0px' });
 
       entries.forEach(function (entry) {
         observer.observe(entry.el);
@@ -473,6 +481,36 @@
     if (pressed) initial = pressed.getAttribute('data-billing');
 
     setCycle(initial);
+  }
+
+  /* ---------- Plan selection: highlights a plan and opens its details ---------- */
+
+  function initPlanSelect() {
+    var buttons = toArray(doc.querySelectorAll('[data-select-plan]'));
+    if (!buttons.length) return;
+
+    function select(button) {
+      var card = button.closest('.price-card');
+
+      buttons.forEach(function (other) {
+        var otherCard = other.closest('.price-card');
+        var on = other === button;
+        other.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (otherCard) otherCard.classList.toggle('is-selected', on);
+      });
+
+      toArray(doc.querySelectorAll('[data-plan-details]')).forEach(function (panel) {
+        var owner = panel.closest('.price-card');
+        panel.classList.toggle('is-open', !!card && owner === card);
+      });
+    }
+
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'true' ? 'true' : 'false');
+      button.addEventListener('click', function () {
+        select(button);
+      });
+    });
   }
 
   /* ---------- Magnetic buttons & card tilt (fine pointers, motion allowed) ---------- */
@@ -618,147 +656,88 @@
 
   function labelFor(group) {
     var control = group.controls[0];
-    var label = null;
-    if (control.type !== 'radio' && control.id) {
-      label = doc.querySelector('label[for="' + control.id + '"]');
+    var text = '';
+
+    if (control.id) {
+      var label = doc.querySelector('label[for="' + cssEscape(control.id) + '"]');
+      if (label) text = label.textContent;
     }
-    var legend = group.host.querySelector('legend');
-    var text = (label && label.textContent) || (legend && legend.textContent) || humanize(group.name);
-    return text.replace(/\s+/g, ' ').trim();
+    if (!text && group.host.querySelector) {
+      var legend = group.host.querySelector('legend');
+      if (legend) text = legend.textContent;
+    }
+
+    text = text.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+    return text || humanize(group.name);
   }
 
-  function collectRows(groups) {
-    var rows = [];
-    Object.keys(groups).forEach(function (name) {
-      var group = groups[name];
-      var control = group.controls[0];
-      var value = '';
+  function valueFor(group) {
+    var first = group.controls[0];
 
-      if (control.type === 'radio') {
-        var checked = group.controls.filter(function (c) { return c.checked; })[0];
-        value = checked ? checked.value : '';
-      } else if (control.tagName === 'SELECT') {
-        var option = control.options[control.selectedIndex];
-        value = option && option.value ? option.text.trim() : '';
-      } else if (control.type === 'checkbox') {
-        value = control.checked ? 'Yes' : '';
-      } else {
-        value = (control.value || '').trim();
-      }
+    if (first.type === 'radio') {
+      var chosen = group.controls.filter(function (c) { return c.checked; })[0];
+      return chosen ? chosen.value : '';
+    }
 
-      if (value) rows.push({ label: labelFor(group), value: value });
-    });
-    return rows;
+    if (first.type === 'checkbox') {
+      return group.controls
+        .filter(function (c) { return c.checked; })
+        .map(function (c) { return c.value && c.value !== 'on' ? c.value : 'Yes'; })
+        .join(', ');
+    }
+
+    if (first.tagName === 'SELECT') {
+      var option = first.selectedIndex >= 0 ? first.options[first.selectedIndex] : null;
+      return option && option.value !== '' ? option.text.trim() : '';
+    }
+
+    return (first.value || '').trim();
   }
 
-  function buildMessage(rows) {
-    return rows.map(function (row) {
-      return row.label + ': ' + row.value;
-    }).join('\n');
+  function setStatus(status, kind, text) {
+    if (!status) return;
+    status.textContent = '';
+    status.setAttribute('data-state', kind);
+    status.hidden = false;
+
+    var p = doc.createElement('p');
+    p.textContent = text;
+    status.appendChild(p);
   }
 
-  function makeLink(href, text, className) {
+  function addStatusLink(status, href, label) {
+    if (!status) return;
     var a = doc.createElement('a');
+    a.className = 'btn btn-ghost';
     a.href = href;
-    a.className = className;
-    a.textContent = text;
-    return a;
+    a.textContent = label;
+    status.appendChild(a);
   }
 
-  function renderStatus(form, groups, email, whatsapp) {
-    var rows = collectRows(groups);
-    var message = buildMessage(rows);
-
-    var box = form.querySelector('[data-form-status]');
-    if (!box) {
-      box = doc.createElement('div');
-      box.setAttribute('data-form-status', '');
-      form.insertAdjacentElement('afterend', box);
-    }
-    box.setAttribute('role', 'status');
-    box.setAttribute('aria-live', 'polite');
-    box.setAttribute('tabindex', '-1');
-    box.textContent = '';
-
-    var title = doc.createElement('p');
-    title.className = 'status-title';
-    title.textContent = 'Your brief is ready.';
-
-    var lead = doc.createElement('p');
-    lead.textContent = 'Send it to our team with one of the options below. We review every brief, ' +
-      'prepare the next steps and follow up with you directly.';
-
-    box.appendChild(title);
-    box.appendChild(lead);
-
-    if (rows.length) {
-      var list = doc.createElement('dl');
-      rows.forEach(function (row) {
-        var dt = doc.createElement('dt');
-        dt.textContent = row.label;
-        var dd = doc.createElement('dd');
-        dd.textContent = row.value;
-        list.appendChild(dt);
-        list.appendChild(dd);
-      });
-      box.appendChild(list);
-    }
-
-    var actions = doc.createElement('div');
-    actions.className = 'status-actions';
-
-    if (email && EMAIL_RE.test(email)) {
-      actions.appendChild(makeLink(
-        'mailto:' + email + '?subject=' + encodeURIComponent(SUBJECT) + '&body=' + encodeURIComponent(message),
-        'Send by email',
-        'btn btn-primary'
-      ));
-    }
-
-    var digits = String(whatsapp || '').replace(/\D/g, '');
-    if (digits.length >= 6) {
-      actions.appendChild(makeLink(
-        'https://wa.me/' + digits + '?text=' + encodeURIComponent(SUBJECT + '\n\n' + message),
-        'Send on WhatsApp',
-        'btn btn-ghost'
-      ));
-    }
-
-    box.appendChild(actions);
-    box.hidden = false;
-    box.focus();
-  }
-
-  function initForms() {
+  function initInquiryForm() {
     toArray(doc.querySelectorAll('form[data-inquiry-form]')).forEach(function (form) {
+      var email = (form.getAttribute('data-email') || '').trim();
+      var whatsapp = (form.getAttribute('data-whatsapp') || '').replace(/[^\d]/g, '');
+      var status = form.querySelector('[data-form-status]');
       var groups = buildGroups(form);
       var names = Object.keys(groups);
-      var email = (form.getAttribute('data-email') || '').trim();
-      var whatsapp = form.getAttribute('data-whatsapp') || '';
 
-      function check(group, force) {
-        if (!force && !group.touched) return true;
+      function check(group) {
         var message = validateGroup(group);
         setFieldError(group, message);
-        return !message;
+        return message === '';
       }
 
       names.forEach(function (name) {
         var group = groups[name];
         group.controls.forEach(function (control) {
-          var discrete = control.type === 'checkbox' || control.type === 'radio' ||
-            control.tagName === 'SELECT';
-
-          control.addEventListener(discrete ? 'change' : 'blur', function () {
+          control.addEventListener('blur', function () {
             group.touched = true;
-            check(group, false);
+            check(group);
           });
-
-          if (!discrete) {
-            control.addEventListener('input', function () {
-              if (group.touched) check(group, false);
-            });
-          }
+          control.addEventListener('change', function () {
+            if (group.touched) check(group);
+          });
         });
       });
 
@@ -769,17 +748,41 @@
         names.forEach(function (name) {
           var group = groups[name];
           group.touched = true;
-          if (!check(group, true) && !firstBad) {
-            firstBad = group.controls[0];
-          }
+          if (!check(group) && !firstBad) firstBad = group.controls[0];
         });
 
         if (firstBad) {
+          setStatus(status, 'error', 'Please check the highlighted fields.');
           firstBad.focus();
           return;
         }
 
-        renderStatus(form, groups, email, whatsapp);
+        var lines = [];
+        names.forEach(function (name) {
+          var group = groups[name];
+          var value = valueFor(group);
+          if (value) lines.push(labelFor(group) + ': ' + value);
+        });
+
+        var body = 'Hello Conduit team, I would like to discuss a project.\n\n' + lines.join('\n');
+
+        setStatus(status, 'success',
+          'Thank you. Your brief is ready. Open one of the options below to send it to the team, ' +
+          'and we will reply to confirm the next steps.');
+
+        if (email) {
+          addStatusLink(status, 'mailto:' + email + '?subject=' + encodeURIComponent(SUBJECT) +
+            '&body=' + encodeURIComponent(body), 'Send by email');
+        }
+        if (whatsapp) {
+          addStatusLink(status, 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(body),
+            'Send on WhatsApp');
+        }
+
+        if (status && status.focus) {
+          status.setAttribute('tabindex', '-1');
+          status.focus({ preventScroll: false });
+        }
       });
     });
   }
@@ -791,13 +794,13 @@
     initHeader();
     initScrollProgress();
     initAnchors();
+    initReveal();
     initFaq();
     initPriceToggle();
-    initScrollableTables();
-    initForms();
-    initReveal();
+    initPlanSelect();
     initMagnetic();
     initTilt();
-    requestFrame();
+    initScrollableTables();
+    initInquiryForm();
   });
 })();
