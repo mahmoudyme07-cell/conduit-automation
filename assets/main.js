@@ -1,3 +1,4 @@
+```javascript
 /*
   Conduit Automation - shared behaviour.
   Vanilla JS. No libraries, no network requests, no inline event attributes.
@@ -20,23 +21,28 @@
 
 /*
   Optional enhancements (not part of the contract above, all degrade to static content):
-  - Grid children, .section-title, .cta-band, .form and .table-wrap reveal with a stagger.
+  - Grid children, .section-title, .cta-band, .form and .table-wrap reveal with a short stagger.
+    Anything already past the viewport edge is shown on the next scroll frame, so nothing stays hidden.
   - [data-count]: counts up its own numeric text once visible. Only the number already in the
     markup is animated; nothing is invented.
   - [data-progress="0-100"]: fills a progress bar (.progress) to that real value once visible.
   - Same-page links (a[href^="#"]) scroll smoothly below the sticky header and move focus.
+  - Sticky header compacts after scrolling; a thin reading-progress bar tracks page scroll.
+  - Hamburger morphs to X (CSS). Mobile menu closes on link, Escape, outside tap or breakpoint change.
 */
 (function () {
   'use strict';
 
   var doc = document;
+  var win = window;
   var root = doc.documentElement;
   root.classList.add('js');
 
-  var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var mqReduce = win.matchMedia ? win.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var prefersReduced = !!(mqReduce && mqReduce.matches);
-  var mqFine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+  var mqFine = win.matchMedia ? win.matchMedia('(hover: hover) and (pointer: fine)') : null;
   var canHover = !!(mqFine && mqFine.matches);
+  var hasIO = 'IntersectionObserver' in win;
 
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var SKIP_TYPES = ['submit', 'button', 'reset', 'hidden', 'file', 'image'];
@@ -52,6 +58,10 @@
     return Math.min(max, Math.max(min, value));
   }
 
+  function toArray(list) {
+    return Array.prototype.slice.call(list || []);
+  }
+
   function ready(fn) {
     if (doc.readyState === 'loading') {
       doc.addEventListener('DOMContentLoaded', fn);
@@ -59,6 +69,32 @@
       fn();
     }
   }
+
+  /* ---------- One shared scroll/resize loop (one listener, one animation frame) ---------- */
+
+  var frameTasks = [];
+  var frameQueued = false;
+
+  function runFrame() {
+    frameQueued = false;
+    frameTasks.forEach(function (task) {
+      task();
+    });
+  }
+
+  function requestFrame() {
+    if (frameQueued) return;
+    frameQueued = true;
+    win.requestAnimationFrame(runFrame);
+  }
+
+  function onFrame(task) {
+    frameTasks.push(task);
+  }
+
+  win.addEventListener('scroll', requestFrame, { passive: true });
+  win.addEventListener('resize', requestFrame, { passive: true });
+  win.addEventListener('load', requestFrame);
 
   /* ---------- Mobile menu (hamburger morphs to X via CSS) ---------- */
 
@@ -68,7 +104,7 @@
     if (!toggle || !nav) return;
 
     var header = toggle.closest('.site-header') || doc.body;
-    var desktop = window.matchMedia('(min-width: 900px)');
+    var desktop = win.matchMedia('(min-width: 900px)');
 
     function isOpen() {
       return toggle.getAttribute('aria-expanded') === 'true';
@@ -115,24 +151,31 @@
 
   /* ---------- Sticky header that compacts after scrolling ---------- */
 
-  function initHeaderScroll() {
+  function initHeader() {
     var header = doc.querySelector('.site-header');
     if (!header) return;
-    var ticking = false;
 
     function update() {
-      ticking = false;
-      header.classList.toggle('is-scrolled', window.scrollY > 8);
+      header.classList.toggle('is-scrolled', (win.pageYOffset || 0) > 8);
     }
 
-    window.addEventListener('scroll', function () {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(update);
-      }
-    }, { passive: true });
-
+    onFrame(update);
     update();
+  }
+
+  /* ---------- Reading progress bar (real page scroll position) ---------- */
+
+  function initScrollProgress() {
+    var bar = doc.createElement('div');
+    bar.className = 'scroll-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    doc.body.appendChild(bar);
+
+    onFrame(function () {
+      var max = (root.scrollHeight || 0) - win.innerHeight;
+      var ratio = max > 0 ? clamp((win.pageYOffset || 0) / max, 0, 1) : 0;
+      bar.style.setProperty('--p', ratio.toFixed(4));
+    });
   }
 
   /* ---------- Smooth same-page anchors (offset for sticky header, focus moves to target) ---------- */
@@ -160,15 +203,15 @@
 
       var header = doc.querySelector('.site-header');
       var offset = (header ? header.offsetHeight : 0) + 16;
-      var top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+      var top = target.getBoundingClientRect().top + (win.pageYOffset || 0) - offset;
 
-      window.scrollTo({
+      win.scrollTo({
         top: Math.max(0, top),
         behavior: prefersReduced ? 'auto' : 'smooth'
       });
 
-      if (window.history && window.history.pushState) {
-        window.history.pushState(null, '', '#' + encodeURIComponent(id));
+      if (win.history && win.history.pushState) {
+        win.history.pushState(null, '', '#' + encodeURIComponent(id));
       }
 
       if (!target.hasAttribute('tabindex')) {
@@ -224,13 +267,13 @@
       var eased = 1 - Math.pow(1 - t, 3);
       if (t < 1) {
         el.textContent = formatCount(info.value * eased, info);
-        window.requestAnimationFrame(frame);
+        win.requestAnimationFrame(frame);
       } else {
         el.textContent = info.original;
       }
     }
 
-    window.requestAnimationFrame(frame);
+    win.requestAnimationFrame(frame);
   }
 
   function prepareProgress(el) {
@@ -266,36 +309,59 @@
     return null;
   }
 
-  /* ---------- Scroll reveal, stagger and metrics ---------- */
+  /* ---------- Scroll reveal: short threshold and margin, short stagger, never stuck hidden ---------- */
+
+  var pending = [];
+  var observer = null;
+
+  // Shows an element once and stops watching it. Every entry for the same element is settled.
+  function settle(el) {
+    pending = pending.filter(function (entry) {
+      if (entry.el !== el) return true;
+      entry.show();
+      return false;
+    });
+    if (observer) observer.unobserve(el);
+  }
+
+  // Anything whose top edge has reached the bottom of the viewport is shown on the next frame.
+  // This is the safety net for browsers where IntersectionObserver is late or missing.
+  function sweep() {
+    if (!pending.length) return;
+    var limit = win.innerHeight * 0.98;
+    pending.slice().forEach(function (entry) {
+      if (entry.el.getBoundingClientRect().top < limit) settle(entry.el);
+    });
+  }
 
   function initReveal() {
-    // Stagger timeline steps; the animation itself is CSS-driven.
-    Array.prototype.forEach.call(doc.querySelectorAll('.timeline'), function (timeline) {
-      Array.prototype.forEach.call(timeline.children, function (step, index) {
-        step.style.animationDelay = (index * 0.12) + 's';
+    // Stagger timeline steps; CSS animates them, JS only sets the delay.
+    toArray(doc.querySelectorAll('.timeline')).forEach(function (timeline) {
+      toArray(timeline.children).forEach(function (step, index) {
+        step.style.animationDelay = (index * 0.1).toFixed(2) + 's';
       });
     });
 
-    // Stagger direct children of grids (cards, tiles) with a capped delay.
-    Array.prototype.forEach.call(doc.querySelectorAll('.grid'), function (grid) {
-      Array.prototype.forEach.call(grid.children, function (child, index) {
+    // Direct children of grids (cards, tiles) get a short, capped stagger.
+    toArray(doc.querySelectorAll('.grid')).forEach(function (grid) {
+      toArray(grid.children).forEach(function (child, index) {
         if (child.classList.contains('reveal') || child.classList.contains('timeline') ||
           child.closest('.timeline')) {
           return;
         }
         child.classList.add('reveal');
-        child.style.setProperty('--d', (Math.min(index, 5) * 0.09).toFixed(2) + 's');
+        child.style.setProperty('--d', (Math.min(index, 5) * 0.07).toFixed(2) + 's');
       });
     });
 
-    Array.prototype.forEach.call(doc.querySelectorAll('.section-title, .cta-band, .form, .table-wrap'), function (el) {
+    toArray(doc.querySelectorAll('.section-title, .cta-band, .form, .table-wrap')).forEach(function (el) {
       el.classList.add('reveal');
     });
 
     // Each entry: the element and the function that plays its visible state.
     var entries = [];
 
-    Array.prototype.forEach.call(doc.querySelectorAll('.reveal, .timeline'), function (el) {
+    toArray(doc.querySelectorAll('.reveal, .timeline')).forEach(function (el) {
       entries.push({
         el: el,
         show: function () {
@@ -304,45 +370,44 @@
       });
     });
 
-    Array.prototype.forEach.call(doc.querySelectorAll('[data-count], [data-progress]'), function (el) {
+    toArray(doc.querySelectorAll('[data-count], [data-progress]')).forEach(function (el) {
       var show = prepareMetric(el);
       if (show) entries.push({ el: el, show: show });
     });
 
+    onFrame(sweep);
+
     if (!entries.length) return;
 
-    if (prefersReduced || !('IntersectionObserver' in window)) {
+    if (prefersReduced) {
       entries.forEach(function (entry) {
         entry.show();
       });
       return;
     }
 
-    function showerFor(el) {
-      for (var i = 0; i < entries.length; i += 1) {
-        if (entries[i].el === el) return entries[i].show;
-      }
-      return null;
+    pending = entries;
+
+    if (hasIO) {
+      observer = new IntersectionObserver(function (records) {
+        records.forEach(function (record) {
+          if (record.isIntersecting) settle(record.target);
+        });
+      }, { threshold: 0, rootMargin: '0px 0px -2% 0px' });
+
+      entries.forEach(function (entry) {
+        observer.observe(entry.el);
+      });
     }
 
-    var observer = new IntersectionObserver(function (observed, obs) {
-      observed.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        var show = showerFor(entry.target);
-        if (show) show();
-        obs.unobserve(entry.target);
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-
-    entries.forEach(function (entry) {
-      observer.observe(entry.el);
-    });
+    sweep();
+    win.setTimeout(requestFrame, 1200);
   }
 
   /* ---------- FAQ accordion ---------- */
 
   function initFaq() {
-    Array.prototype.forEach.call(doc.querySelectorAll('.faq-item'), function (item) {
+    toArray(doc.querySelectorAll('.faq-item')).forEach(function (item) {
       var question = item.querySelector('.faq-q');
       var answer = item.querySelector('.faq-a');
       if (!question || !answer) return;
@@ -365,18 +430,18 @@
   /* ---------- Pricing toggle ---------- */
 
   function initPriceToggle() {
-    var toggles = Array.prototype.slice.call(doc.querySelectorAll('[data-price-toggle]'));
+    var toggles = toArray(doc.querySelectorAll('[data-price-toggle]'));
     if (!toggles.length) return;
 
     var buttons = [];
     toggles.forEach(function (wrap) {
-      Array.prototype.forEach.call(wrap.querySelectorAll('[data-billing]'), function (button) {
+      toArray(wrap.querySelectorAll('[data-billing]')).forEach(function (button) {
         buttons.push(button);
       });
     });
     if (!buttons.length) return;
 
-    var priceEls = doc.querySelectorAll('[data-monthly], [data-yearly]');
+    var priceEls = toArray(doc.querySelectorAll('[data-monthly], [data-yearly]'));
 
     function setCycle(cycle) {
       buttons.forEach(function (button) {
@@ -388,7 +453,7 @@
         wrap.setAttribute('data-cycle', cycle);
       });
 
-      Array.prototype.forEach.call(priceEls, function (el) {
+      priceEls.forEach(function (el) {
         var value = el.getAttribute('data-' + cycle);
         if (value !== null) {
           el.textContent = value;
@@ -416,7 +481,7 @@
   function initMagnetic() {
     if (prefersReduced || !canHover) return;
 
-    Array.prototype.forEach.call(doc.querySelectorAll('.btn[data-magnetic]'), function (btn) {
+    toArray(doc.querySelectorAll('.btn[data-magnetic]')).forEach(function (btn) {
       btn.addEventListener('pointermove', function (event) {
         var rect = btn.getBoundingClientRect();
         var dx = (event.clientX - (rect.left + rect.width / 2)) * 0.25;
@@ -434,7 +499,7 @@
   function initTilt() {
     if (prefersReduced || !canHover) return;
 
-    Array.prototype.forEach.call(doc.querySelectorAll('.card, .price-card'), function (card) {
+    toArray(doc.querySelectorAll('.card, .price-card')).forEach(function (card) {
       card.addEventListener('pointermove', function (event) {
         var rect = card.getBoundingClientRect();
         var px = (event.clientX - rect.left) / rect.width - 0.5;
@@ -452,7 +517,7 @@
   /* ---------- Scrollable tables are reachable by keyboard ---------- */
 
   function initScrollableTables() {
-    Array.prototype.forEach.call(doc.querySelectorAll('.table-wrap'), function (wrap) {
+    toArray(doc.querySelectorAll('.table-wrap')).forEach(function (wrap) {
       if (wrap.scrollWidth > wrap.clientWidth + 1 && !wrap.hasAttribute('tabindex')) {
         var caption = wrap.querySelector('caption');
         wrap.setAttribute('tabindex', '0');
@@ -462,7 +527,7 @@
     });
   }
 
-  /* ---------- Inquiry form (validation only; nothing is submitted anywhere) ---------- */
+  /* ---------- Inquiry form: validation, then a brief the visitor sends to the team ---------- */
 
   function humanize(name) {
     var text = String(name || '').replace(/[_-]+/g, ' ').trim();
@@ -471,7 +536,7 @@
 
   function buildGroups(form) {
     var groups = {};
-    Array.prototype.forEach.call(form.querySelectorAll('input, select, textarea'), function (control) {
+    toArray(form.querySelectorAll('input, select, textarea')).forEach(function (control) {
       var type = (control.type || '').toLowerCase();
       if (!control.name || control.disabled || SKIP_TYPES.indexOf(type) !== -1) return;
 
@@ -479,6 +544,7 @@
         groups[control.name] = {
           name: control.name,
           controls: [],
+          touched: false,
           host: control.closest('.field') || control.closest('fieldset') || control
         };
       }
@@ -592,7 +658,15 @@
     }).join('\n');
   }
 
-  function showStatus(form, groups) {
+  function makeLink(href, text, className) {
+    var a = doc.createElement('a');
+    a.href = href;
+    a.className = className;
+    a.textContent = text;
+    return a;
+  }
+
+  function renderStatus(form, groups, email, whatsapp) {
     var rows = collectRows(groups);
     var message = buildMessage(rows);
 
@@ -600,106 +674,132 @@
     if (!box) {
       box = doc.createElement('div');
       box.setAttribute('data-form-status', '');
-      form.appendChild(box);
+      form.insertAdjacentElement('afterend', box);
     }
-    box.className = 'note form-status';
     box.setAttribute('role', 'status');
-    box.tabIndex = -1;
-    box.hidden = false;
+    box.setAttribute('aria-live', 'polite');
+    box.setAttribute('tabindex', '-1');
     box.textContent = '';
 
-    var heading = doc.createElement('p');
-    var strong = doc.createElement('strong');
-    strong.textContent = 'Thank you. Your project details are ready for our team.';
-    heading.appendChild(strong);
+    var title = doc.createElement('p');
+    title.className = 'status-title';
+    title.textContent = 'Your brief is ready.';
 
-    var info = doc.createElement('p');
-    info.textContent = 'This page does not send messages by itself. Use one of the buttons below: your email ' +
-      'or WhatsApp will open with your details already filled in, and you press send there. ' +
-      'A member of the team will then follow up with you.';
+    var lead = doc.createElement('p');
+    lead.textContent = 'Send it to our team with one of the options below. We review every brief, ' +
+      'prepare the next steps and follow up with you directly.';
+
+    box.appendChild(title);
+    box.appendChild(lead);
+
+    if (rows.length) {
+      var list = doc.createElement('dl');
+      rows.forEach(function (row) {
+        var dt = doc.createElement('dt');
+        dt.textContent = row.label;
+        var dd = doc.createElement('dd');
+        dd.textContent = row.value;
+        list.appendChild(dt);
+        list.appendChild(dd);
+      });
+      box.appendChild(list);
+    }
 
     var actions = doc.createElement('div');
-    actions.className = 'inquiry-actions';
+    actions.className = 'status-actions';
 
-    var email = (form.getAttribute('data-email') || '').trim();
-    if (email) {
-      var mail = doc.createElement('a');
-      mail.className = 'btn btn-primary';
-      mail.href = 'mailto:' + email +
-        '?subject=' + encodeURIComponent(SUBJECT) +
-        '&body=' + encodeURIComponent(message);
-      mail.textContent = 'Email these details';
-      actions.appendChild(mail);
+    if (email && EMAIL_RE.test(email)) {
+      actions.appendChild(makeLink(
+        'mailto:' + email + '?subject=' + encodeURIComponent(SUBJECT) + '&body=' + encodeURIComponent(message),
+        'Send by email',
+        'btn btn-primary'
+      ));
     }
 
-    var phone = (form.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
-    if (phone) {
-      var whatsapp = doc.createElement('a');
-      whatsapp.className = 'btn btn-ghost';
-      whatsapp.href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
-      whatsapp.target = '_blank';
-      whatsapp.rel = 'noopener';
-      whatsapp.textContent = 'Open WhatsApp chat';
-      actions.appendChild(whatsapp);
+    var digits = String(whatsapp || '').replace(/\D/g, '');
+    if (digits.length >= 6) {
+      actions.appendChild(makeLink(
+        'https://wa.me/' + digits + '?text=' + encodeURIComponent(SUBJECT + '\n\n' + message),
+        'Send on WhatsApp',
+        'btn btn-ghost'
+      ));
     }
 
-    box.appendChild(heading);
-    box.appendChild(info);
-    if (actions.children.length) box.appendChild(actions);
-
+    box.appendChild(actions);
+    box.hidden = false;
     box.focus();
   }
 
-  function setupForm(form) {
-    form.noValidate = true;
-    var groups = buildGroups(form);
+  function initForms() {
+    toArray(doc.querySelectorAll('form[data-inquiry-form]')).forEach(function (form) {
+      var groups = buildGroups(form);
+      var names = Object.keys(groups);
+      var email = (form.getAttribute('data-email') || '').trim();
+      var whatsapp = form.getAttribute('data-whatsapp') || '';
 
-    form.addEventListener('submit', function (event) {
-      event.preventDefault();
-      form.setAttribute('data-submitted', 'true');
-
-      var firstInvalid = null;
-      Object.keys(groups).forEach(function (name) {
-        var group = groups[name];
+      function check(group, force) {
+        if (!force && !group.touched) return true;
         var message = validateGroup(group);
         setFieldError(group, message);
-        if (message && !firstInvalid) firstInvalid = group;
-      });
-
-      if (firstInvalid) {
-        firstInvalid.controls[0].focus();
-        return;
+        return !message;
       }
 
-      showStatus(form, groups);
+      names.forEach(function (name) {
+        var group = groups[name];
+        group.controls.forEach(function (control) {
+          var discrete = control.type === 'checkbox' || control.type === 'radio' ||
+            control.tagName === 'SELECT';
+
+          control.addEventListener(discrete ? 'change' : 'blur', function () {
+            group.touched = true;
+            check(group, false);
+          });
+
+          if (!discrete) {
+            control.addEventListener('input', function () {
+              if (group.touched) check(group, false);
+            });
+          }
+        });
+      });
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        var firstBad = null;
+        names.forEach(function (name) {
+          var group = groups[name];
+          group.touched = true;
+          if (!check(group, true) && !firstBad) {
+            firstBad = group.controls[0];
+          }
+        });
+
+        if (firstBad) {
+          firstBad.focus();
+          return;
+        }
+
+        renderStatus(form, groups, email, whatsapp);
+      });
     });
-
-    function revalidate(event) {
-      if (!form.hasAttribute('data-submitted') || !event.target.name) return;
-      var group = groups[event.target.name];
-      if (group) setFieldError(group, validateGroup(group));
-    }
-
-    form.addEventListener('input', revalidate);
-    form.addEventListener('change', revalidate);
-  }
-
-  function initInquiryForms() {
-    Array.prototype.forEach.call(doc.querySelectorAll('form[data-inquiry-form]'), setupForm);
   }
 
   /* ---------- Boot ---------- */
 
   ready(function () {
     initMenu();
-    initHeaderScroll();
+    initHeader();
+    initScrollProgress();
     initAnchors();
-    initReveal();
     initFaq();
     initPriceToggle();
+    initScrollableTables();
+    initForms();
+    initReveal();
     initMagnetic();
     initTilt();
-    initScrollableTables();
-    initInquiryForms();
+    requestFrame();
   });
 })();
+```
