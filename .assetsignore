@@ -1,4 +1,6 @@
 .git
 SECURITY.md
 README.md
+plan.json
+.gitignore
 .assetsignore
