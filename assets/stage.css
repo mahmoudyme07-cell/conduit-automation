@@ -1,0 +1,258 @@
+/* JARVIS motion kit - stage.css (tested component; copied as-is, never rewrite it per site).
+   Loaded AFTER styles.css. Also holds the phone-landscape rules every site needs.
+   ---------- Hero stage carousel (studio reel style) ----------
+   Markup: .stage[data-stage] > .stage-floor, .stage-halo, .stage-track > .stage-item > .module
+   (.module-icon, .module-label), .stage-pedestal, .stage-caption ([data-stage-prev], .stage-name,
+   [data-stage-next]), .stage-desc. main.js sets --x --y --r --s --b --o --z on each item and
+   --tint on .stage. Without JS the modules sit in a simple scrollable row. */
+@property --tint { syntax: "<color>"; inherits: true; initial-value: #7FB2C9; }
+.stage {
+  --tint: #7FB2C9;
+  --mw: clamp(74px, 9.5vw, 118px);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 620px;
+  margin-inline: auto;
+  padding-top: calc(var(--mw) * 0.62);
+  isolation: isolate;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: --tint 0.9s var(--ease);
+}
+.stage-floor {
+  position: absolute;
+  inset: -8% -30% -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 30% at 50% 70%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 72%),
+    radial-gradient(48% 62% at 50% 40%, rgba(200, 212, 226, 0.11), transparent 70%),
+    radial-gradient(70% 22% at 50% 80%, rgba(200, 212, 226, 0.07), transparent 75%);
+}
+.stage-halo {
+  position: absolute;
+  top: calc(var(--mw) * 0.02);
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: calc(var(--mw) * 1.3);
+  height: calc(var(--mw) * 0.42);
+  translate: -50% 0;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--tint) 75%, #fff);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--tint) 60%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--tint) 45%, transparent);
+  pointer-events: none;
+}
+.stage-halo img {
+  width: calc(var(--mw) * 0.24);
+  height: auto;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tint) 70%, transparent));
+}
+.stage-track {
+  position: relative;
+  display: flex;
+  gap: 1rem;
+  width: 100%;
+  padding: 1rem 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.stage-item {
+  position: relative;
+  flex: 0 0 var(--mw);
+  width: var(--mw);
+  scroll-snap-align: center;
+}
+.stage-item:nth-child(1) { --c: #7FB2C9; --i: 0; }
+.stage-item:nth-child(2) { --c: #D9B46F; --i: 1; }
+.stage-item:nth-child(3) { --c: #E48FB4; --i: 2; }
+.stage-item:nth-child(4) { --c: #8FD6B0; --i: 3; }
+.stage-item:nth-child(5) { --c: #9C8CF0; --i: 4; }
+.stage-item:nth-child(6) { --c: #EE9F68; --i: 5; }
+.module {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 0.5;
+  border-radius: 26% / 13%;
+  color: rgba(7, 9, 13, 0.86);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(255, 255, 255, 0) 20%, rgba(255, 255, 255, 0.34) 36%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.45) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff) 0%, var(--c) 38%, color-mix(in srgb, var(--c) 55%, #000) 100%);
+  background-color: var(--c);
+  box-shadow: 0 34px 38px -26px rgba(0, 0, 0, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.module::before,
+.module::after {
+  content: "";
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  height: 6%;
+  border-radius: 50%;
+}
+.module::before {
+  top: 2.5%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.08));
+}
+.module::after {
+  bottom: 2.5%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.35));
+}
+.module-icon {
+  width: 40%;
+  height: auto;
+  margin-top: -18%;
+}
+.module-label {
+  position: absolute;
+  bottom: 14%;
+  left: 6%;
+  right: 6%;
+  font-size: max(7px, calc(var(--mw) * 0.085));
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.stage-pedestal {
+  position: relative;
+  z-index: 0;
+  width: calc(var(--mw) * 1.9);
+  height: calc(var(--mw) * 0.34);
+  margin-top: calc(var(--mw) * -0.3);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 45%, rgba(220, 228, 238, 0.25)), rgba(200, 212, 226, 0.06) 70%, transparent);
+  box-shadow: 0 -2px 0 rgba(255, 255, 255, 0.08) inset;
+  pointer-events: none;
+}
+.stage-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.75rem;
+}
+.stage-name {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font);
+  font-size: clamp(1.15rem, 2.6vw, 1.7rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--text);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--tint) 55%, transparent);
+}
+.stage-name.is-swap { animation: stage-name-in 0.55s var(--ease-out) both; }
+.stage-desc {
+  max-width: 34ch;
+  min-height: 2.9em;
+  margin: 0.4rem auto 0;
+  font-size: var(--text-min);
+  line-height: 1.45;
+  text-align: center;
+  color: var(--muted);
+}
+.stage-arrow {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: rgba(16, 22, 31, 0.6);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.3s, background-color 0.3s, scale 0.2s var(--ease);
+}
+.stage-arrow svg { width: 18px; height: 18px; }
+.stage-arrow:hover { border-color: color-mix(in srgb, var(--tint) 70%, #fff); }
+.stage-arrow:active { scale: 0.92; }
+.stage-arrow:focus-visible { outline: 2px solid var(--tint); outline-offset: 3px; }
+@keyframes stage-name-in { from { opacity: 0; translate: 0 10px; letter-spacing: 0.2em; } }
+@keyframes stage-bob { 50% { translate: 0 -7px; } }
+
+/* JS on: the 3D studio carousel */
+.js .stage-track {
+  display: block;
+  height: calc(var(--mw) * 2.3);
+  padding: 0;
+  overflow: visible;
+}
+.js .stage-item {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: var(--z, 1);
+  margin: calc(var(--mw) * -1) 0 0 calc(var(--mw) * -0.5);
+  opacity: var(--o, 1);
+  filter: brightness(var(--b, 1)) saturate(var(--sat, 1));
+  transform: translate3d(var(--x, 0px), var(--y, 0px), 0) rotate(var(--r, 0deg)) scale(var(--s, 1));
+  transition: transform 0.8s var(--ease-out), filter 0.8s var(--ease-out), opacity 0.5s var(--ease);
+  cursor: pointer;
+  will-change: transform;
+}
+.js .stage-item.is-active { cursor: grab; }
+.js .stage.is-dragging .stage-item,
+.js .stage-item.is-wrap { transition: none; }
+.js .stage.is-dragging .stage-item { cursor: grabbing; }
+.js .stage .module { animation: stage-bob 4.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.73s); }
+.js .stage-item.is-active .module {
+  box-shadow: 0 34px 38px -26px rgba(0, 0, 0, 0.95), 0 0 46px -6px color-mix(in srgb, var(--c) 70%, transparent),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- Hero layout fixes ---------- */
+.hero { padding-block: 0; }
+.hero-inner { padding-block: clamp(2.5rem, 7vw, 5rem); align-items: center; }
+.hero h1 { font-size: clamp(2rem, 5.8vw, 4.25rem); font-size: clamp(2rem, min(5.8vw, 9svh), 4.25rem); }
+@media (min-width: 1000px) {
+  .hero-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .stage { --mw: clamp(84px, 7.6vw, 118px); }
+}
+
+/* ---------- Phones turned sideways (short, wide screens) ----------
+   Side-by-side hero, smaller type, compact header: nothing overflows or gets cut. */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root { --header-h: 56px; --header-h-compact: 52px; }
+  .section { padding-block: clamp(2.25rem, 6vh, 3.5rem); }
+  .section-title { font-size: clamp(1.5rem, 3vw, 2rem); }
+  .lead { font-size: 1rem; }
+  .hero-inner {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    padding-block: 1.25rem 2rem;
+  }
+  .hero h1 { font-size: clamp(1.6rem, 4.2vw, 2.3rem); margin: 0.5rem 0 0.75rem; max-width: 20ch; }
+  .hero .lead { margin-bottom: 1rem; }
+  .hero-inner { align-items: start; }
+  .hero { overflow: clip; }
+  .stage { --mw: clamp(48px, 13vh, 70px); position: sticky; top: calc(var(--header-h) + 0.5rem); align-self: start; }
+  .stage-desc { display: none; }
+  .js .site-nav { max-height: calc(100vh - var(--header-h)); max-height: calc(100dvh - var(--header-h)); }
+}
+
+/* Narrow portrait screens: the stage comes right after the buttons, before the long text. */
+@media (max-width: 999px) and (not ((orientation: landscape) and (max-height: 540px))) {
+  .hero-inner { gap: 0; }
+  .hero-copy { display: contents; }
+  .hero-copy > p:not(.lead), .hero-copy > .chips { order: 2; }
+  .hero-copy > .actions { margin-bottom: 1rem; }
+  .hero-copy > .badge { justify-self: start; }
+  .stage { order: 1; margin-block: 1rem 2rem; }
+}
