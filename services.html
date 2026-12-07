@@ -25,7 +25,7 @@
   <div class="glow" data-parallax="0.12" aria-hidden="true" style="top: -120px; right: -80px;"></div>
   <div class="container">
     <p class="eyebrow">Automate Everything. Focus on What Matters.</p>
-    <h1 id="services-hero-title">Automation designed around your workflow, built and supported by a team that stays with you</h1>
+    <h1 id="services-hero-title">Automation designed around your workflow, built and supported by our team</h1>
     <p class="lead">We build custom automation systems that eliminate repetitive work, connect your tools, and help your business scale.</p>
     <p class="lead">Every service starts with how your work is done today. Our team prepares everything the system needs, builds it, tests it, and follows up with you after launch.</p>
     <div class="actions">
@@ -98,7 +98,6 @@
         <p>We launch the system with you, then follow up to adjust and support it as your business changes.</p>
       </li>
     </ol>
-    <a class="more-link" href="about.html">Learn more about our team</a>
   </div>
 </section>
 
@@ -415,14 +414,13 @@
           </div>
         </div>
         <div aria-hidden="true">
-          <svg viewBox="0 0 360 260" fill="none" stroke="#828fff" stroke-width="1.5" focusable="false">
-            <rect x="12" y="20" width="96" height="56" rx="10"/>
-            <rect x="132" y="20" width="96" height="56" rx="10"/>
-            <rect x="252" y="20" width="96" height="56" rx="10"/>
-            <rect x="72" y="182" width="96" height="56" rx="10"/>
-            <rect x="192" y="182" width="96" height="56" rx="10"/>
-            <path d="M108 48H132M228 48H252M60 76V182M300 76V130Q300 150 280 150H180M168 210H192"/>
-            <circle cx="180" cy="130" r="4"/>
+          <svg viewBox="0 0 240 180" fill="none" stroke="#828fff" stroke-width="1.5" focusable="false">
+            <rect x="12" y="12" width="216" height="156" rx="12" stroke="#34343a"/>
+            <circle cx="52" cy="60" r="16"/>
+            <circle cx="120" cy="90" r="16"/>
+            <circle cx="188" cy="60" r="16"/>
+            <circle cx="120" cy="140" r="12"/>
+            <path d="M68 60L104 84M136 84L172 60M120 106V128"/>
           </svg>
         </div>
       </div>
@@ -430,158 +428,109 @@
   </div>
 </section>
 
-<section class="section reveal" aria-labelledby="plans-title">
+<section class="section reveal" id="inquiry" aria-labelledby="inquiry-title">
   <div class="container">
-    <p class="eyebrow">Plans</p>
-    <h2 id="plans-title" class="section-title">Choose the level of support your project needs</h2>
-    <p class="lead">Each plan includes the same team process: discovery, design, build, testing and launch. The plans differ in scope and complexity.</p>
+    <p class="eyebrow">Project inquiry</p>
+    <h2 id="inquiry-title" class="section-title">Tell us about your workflow</h2>
+    <p class="lead">Share a few details and our team will review them and reply using your preferred contact method.</p>
 
-    <div class="grid grid-3">
-      <article class="card reveal">
-        <h3>STARTER</h3>
-        <p>For individuals and small projects.</p>
-        <a class="more-link" href="pricing.html">See details</a>
-      </article>
-      <article class="card reveal">
-        <h3>PROFESSIONAL</h3>
-        <p>For growing businesses and more advanced automation requirements.</p>
-        <a class="more-link" href="pricing.html">See details</a>
-      </article>
-      <article class="card reveal">
-        <h3>ENTERPRISE</h3>
-        <p>For complex, customized business automation systems.</p>
-        <a class="more-link" href="pricing.html">See details</a>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section class="section reveal" aria-labelledby="faq-title">
-  <div class="container">
-    <p class="eyebrow">Common questions</p>
-    <h2 id="faq-title" class="section-title">Before you get in touch</h2>
-
-    <div class="faq-item reveal">
-      <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-team">Who does the work on my project?</button>
-      <div class="faq-a" id="faq-a-team">
-        <p>The Conduit Automation team does the work. We review your workflow, prepare the system, build and test it, and launch it with you. You stay involved at each review point.</p>
+    <form data-inquiry-form data-email="ywmrhino@gmail.com" data-whatsapp="96894865005" novalidate>
+      <div class="grid grid-2">
+        <div>
+          <div class="field">
+            <label for="inq-name">Full name</label>
+            <input id="inq-name" name="name" type="text" autocomplete="name" required>
+          </div>
+          <p class="error" role="alert"></p>
+        </div>
+        <div>
+          <div class="field">
+            <label for="inq-email">Email address</label>
+            <input id="inq-email" name="email" type="email" autocomplete="email" required>
+          </div>
+          <p class="error" role="alert"></p>
+        </div>
+        <div>
+          <div class="field">
+            <label for="inq-company">Company name (optional)</label>
+            <input id="inq-company" name="company" type="text" autocomplete="organization">
+          </div>
+          <p class="error" role="alert"></p>
+        </div>
+        <div>
+          <div class="field">
+            <label for="inq-type">Type of automation required</label>
+            <select id="inq-type" name="type" required>
+              <option value="">Select a category</option>
+              <option>AI Automation</option>
+              <option>Business Automation</option>
+              <option>AI Agents</option>
+              <option>Social Media Automation</option>
+              <option>Content Creation Automation</option>
+              <option>Website Development</option>
+              <option>Lead Generation</option>
+              <option>Data &amp; Document Automation</option>
+              <option>API Integrations</option>
+              <option>Custom Automation Systems</option>
+            </select>
+          </div>
+          <p class="error" role="alert"></p>
+        </div>
+        <div>
+          <div class="field">
+            <label for="inq-budget">Project budget</label>
+            <select id="inq-budget" name="budget" required>
+              <option value="">Select a range</option>
+              <option>Small project</option>
+              <option>Medium project</option>
+              <option>Large or multi-system project</option>
+              <option>Not sure yet</option>
+            </select>
+          </div>
+          <p class="error" role="alert"></p>
+        </div>
+        <div>
+          <div class="field">
+            <label for="inq-contact">Preferred contact method</label>
+            <select id="inq-contact" name="contact" required>
+              <option value="">Select a method</option>
+              <option>Email</option>
+              <option>Phone</option>
+              <option>WhatsApp</option>
+            </select>
+          </div>
+          <p class="error" role="alert"></p>
+        </div>
       </div>
-    </div>
-    <div class="faq-item reveal">
-      <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-tools">Can you connect to the tools we already use?</button>
-      <div class="faq-a" id="faq-a-tools">
-        <p>Yes, where the tool provides an API or another supported connection. We confirm the connections during discovery, so you know early which tools can be linked and how.</p>
-      </div>
-    </div>
-    <div class="faq-item reveal">
-      <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-approval">Will I approve decisions before anything goes live?</button>
-      <div class="faq-a" id="faq-a-approval">
-        <p>Yes. Where a step needs a person's judgement, we add a checkpoint for your review, and nothing important is put into live use until you have approved it.</p>
-      </div>
-    </div>
-    <div class="faq-item reveal">
-      <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-support">What happens after launch?</button>
-      <div class="faq-a" id="faq-a-support">
-        <p>We follow up with you after launch to adjust workflows and support the system as your business and tools change.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="inquiry" class="section reveal" aria-labelledby="closing-title">
-  <div class="container">
-    <div class="grid grid-2">
       <div>
-        <p class="eyebrow">Start the conversation</p>
-        <h2 id="closing-title" class="section-title">Tell us how your work runs today</h2>
-        <p class="lead">Send a short inquiry and our team will review it with you. You can also reach us directly.</p>
-        <ul class="contact-list">
-          <li><a href="mailto:ywmrhino@gmail.com">ywmrhino@gmail.com</a></li>
-          <li><a href="tel:+96894865005">+968 94865005</a></li>
-          <li><a href="https://wa.me/96894865005">Message us on WhatsApp</a></li>
-        </ul>
-        <nav aria-label="Site pages">
-          <ul>
-            <li><a href="index.html">Home</a></li>
-            <li><a href="services.html">Services</a></li>
-            <li><a href="pricing.html">Pricing</a></li>
-            <li><a href="about.html">About</a></li>
-            <li><a href="contact.html">Contact</a></li>
-          </ul>
-        </nav>
-      </div>
-
-      <form data-inquiry-form data-email="ywmrhino@gmail.com" data-whatsapp="96894865005" novalidate>
-        <div class="field">
-          <label for="inq-name">Full name</label>
-          <input id="inq-name" name="name" type="text" autocomplete="name" required>
-        </div>
-        <p class="error" role="alert"></p>
-
-        <div class="field">
-          <label for="inq-email">Email address</label>
-          <input id="inq-email" name="email" type="email" autocomplete="email" required>
-        </div>
-        <p class="error" role="alert"></p>
-
-        <div class="field">
-          <label for="inq-company">Company name (optional)</label>
-          <input id="inq-company" name="company" type="text" autocomplete="organization">
-        </div>
-        <p class="error" role="alert"></p>
-
-        <div class="field">
-          <label for="inq-type">Type of automation required</label>
-          <select id="inq-type" name="type" required>
-            <option value="">Select a service</option>
-            <option>AI Automation</option>
-            <option>Business Automation</option>
-            <option>AI Agents</option>
-            <option>Social Media Automation</option>
-            <option>Content Creation Automation</option>
-            <option>Website Development</option>
-            <option>Lead Generation</option>
-            <option>Data &amp; Document Automation</option>
-            <option>API Integrations</option>
-            <option>Custom Automation Systems</option>
-          </select>
-        </div>
-        <p class="error" role="alert"></p>
-
-        <div class="field">
-          <label for="inq-budget">Project budget</label>
-          <select id="inq-budget" name="budget" required>
-            <option value="">Select an option</option>
-            <option>Not sure yet</option>
-            <option>Starter</option>
-            <option>Professional</option>
-            <option>Enterprise</option>
-            <option>Custom Project</option>
-          </select>
-        </div>
-        <p class="error" role="alert"></p>
-
         <div class="field">
           <label for="inq-description">Project description</label>
           <textarea id="inq-description" name="description" rows="5" required></textarea>
         </div>
         <p class="error" role="alert"></p>
-
-        <div class="field">
-          <label for="inq-contact">Preferred contact method</label>
-          <select id="inq-contact" name="contact" required>
-            <option value="">Select a method</option>
-            <option>Email</option>
-            <option>WhatsApp</option>
-            <option>Phone call</option>
-          </select>
-        </div>
-        <p class="error" role="alert"></p>
-
+      </div>
+      <div class="actions">
         <button class="btn btn-primary" type="submit" data-magnetic>Send Inquiry</button>
-        <p data-form-status role="status" aria-live="polite"></p>
-      </form>
+      </div>
+      <p data-form-status role="status"></p>
+    </form>
+  </div>
+</section>
+
+<section class="section reveal" aria-labelledby="closing-title">
+  <div class="container center">
+    <p class="eyebrow">Automate Everything. Focus on What Matters.</p>
+    <h2 id="closing-title" class="section-title">Ready to remove the repetitive work?</h2>
+    <p class="lead">Start with a conversation about your workflow. Our team will take it from there.</p>
+    <div class="actions" style="justify-content: center;">
+      <a class="btn btn-primary" href="contact.html" data-magnetic>Start Your Project</a>
+      <a class="btn btn-ghost" href="pricing.html" data-magnetic>Explore Our Services</a>
     </div>
+    <ul class="contact-links" style="list-style: none; padding: 0; margin-top: 1.5rem;">
+      <li><a href="mailto:ywmrhino@gmail.com">ywmrhino@gmail.com</a></li>
+      <li><a href="tel:+96894865005">+968 94865005</a></li>
+      <li><a href="https://wa.me/96894865005">WhatsApp</a></li>
+    </ul>
   </div>
 </section>
 </main>

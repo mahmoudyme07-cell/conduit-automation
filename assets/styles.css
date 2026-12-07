@@ -83,6 +83,22 @@
   from { opacity: 0; translate: 0 14px; scale: 0.99; }
 }
 
+@keyframes faq-in {
+  from { opacity: 0; translate: 0 -6px; }
+}
+
+@keyframes reveal-in {
+  from { opacity: 0; translate: 0 26px; }
+}
+
+@keyframes bar-in {
+  from { transform: scaleY(0); }
+}
+
+@keyframes price-swap {
+  from { opacity: 0.2; translate: 0 6px; }
+}
+
 @keyframes pulse-dot {
   0%, 100% { box-shadow: 0 0 0 0 rgba(94, 106, 210, 0.5); }
   50% { box-shadow: 0 0 0 6px rgba(94, 106, 210, 0); }
@@ -203,7 +219,7 @@ body.menu-open::after {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(1, 1, 2, 0.78);
+  background: rgba(1, 1, 2, 0.8);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   animation: fade-in 0.3s ease both;
@@ -444,7 +460,7 @@ ol {
   min-height: var(--header-h);
   padding-block: 0.5rem;
   padding-inline: clamp(1.25rem, 4vw, 2.5rem);
-  background: rgba(1, 1, 2, 0.84);
+  background: rgba(1, 1, 2, 0.88);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   border-bottom: 1px solid transparent;
@@ -456,7 +472,7 @@ ol {
 .site-header.is-scrolled {
   min-height: var(--header-h-compact);
   padding-block: 0.25rem;
-  background: rgba(1, 1, 2, 0.96);
+  background: rgba(1, 1, 2, 0.97);
   border-bottom-color: var(--line);
   box-shadow: 0 12px 24px -20px rgba(0, 0, 0, 0.9);
 }
@@ -796,35 +812,135 @@ ol {
   }
 }
 
+.btn:focus-visible {
+  outline-offset: 4px;
+}
+
 .btn:disabled,
 .btn[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* ---------- Scroll reveal (JS adds .js; .is-visible is set once the element enters the screen) ---------- */
+/* ---------- Cards ---------- */
 
-.js .reveal {
-  transition: opacity 0.75s var(--ease-out) var(--d, 0s),
-    translate 0.8s var(--ease-out) var(--d, 0s),
-    transform 0.45s var(--ease), scale 0.2s var(--ease),
-    border-color 0.3s, box-shadow 0.45s, background-color 0.3s;
+.card,
+.price-card,
+.highlights > *,
+.differentiators > * {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1.5rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: translate 0.45s var(--ease), border-color 0.3s, box-shadow 0.45s, background-color 0.3s;
 }
 
-/* Hidden start state. :where() keeps specificity at zero so hover lift and tilt still work once shown. */
-:where(.js .reveal:not(.is-visible)) {
-  opacity: 0;
-  translate: 0 26px;
+.card:hover,
+.price-card:hover,
+.highlights > *:hover,
+.differentiators > *:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-hover);
 }
 
-/* Timeline steps stagger in when the progress line reaches them (main.js sets is-reached) */
-.js .timeline > * {
-  transition: opacity 0.7s var(--ease-out) var(--sd, 0s), translate 0.75s var(--ease-out) var(--sd, 0s);
+.card:active,
+.price-card:active {
+  scale: 0.99;
 }
 
-:where(.js .timeline > *:not(.is-reached)) {
-  opacity: 0;
-  translate: 0 18px;
+@media (hover: hover) and (pointer: fine) {
+  .card:hover,
+  .price-card:hover,
+  .highlights > *:hover,
+  .differentiators > *:hover {
+    translate: 0 -4px;
+  }
+
+  /* Tilt values come from main.js (--tx / --ty, fine pointers only) */
+  .card,
+  .price-card {
+    transform: perspective(900px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+    transition: transform 0.45s var(--ease), translate 0.45s var(--ease), border-color 0.3s,
+      box-shadow 0.45s, background-color 0.3s;
+  }
+}
+
+.card h3,
+.price-card h3 {
+  margin: 0;
+}
+
+.card p,
+.price-card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Differentiators: a plan-tinted rule runs down each item and draws in on reveal */
+.differentiators > * {
+  padding-left: 1.75rem;
+  overflow: hidden;
+}
+
+.differentiators > *::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(var(--plan-tint), var(--accent-soft));
+  transform-origin: top;
+}
+
+.js .differentiators > :not(.is-visible)::before {
+  transform: scaleY(0);
+}
+
+.js .differentiators > .is-visible::before {
+  animation: bar-in 0.7s var(--ease-out) var(--d, 0s) backwards;
+}
+
+.highlights > * strong {
+  font-family: var(--display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+/* Selected plan: card border and glow take the plan's tint */
+.price-card.is-selected {
+  border-color: color-mix(in srgb, var(--plan-tint) 60%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--plan-tint) 40%, transparent),
+    0 30px 70px -40px color-mix(in srgb, var(--plan-tint) 70%, transparent);
+  background: var(--surface-2);
+}
+
+.cta-band {
+  position: relative;
+  padding: clamp(1.75rem, 4vw, 3rem);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background:
+    radial-gradient(60% 120% at 100% 0%, color-mix(in srgb, var(--plan-tint) 16%, transparent), transparent 70%),
+    var(--surface);
+}
+
+.cta-band h2 {
+  max-width: 22ch;
+}
+
+.testimonial,
+.note {
+  border-radius: var(--radius-sm);
 }
 
 /* ---------- Typography helpers ---------- */
@@ -850,12 +966,6 @@ ol {
   border-radius: 50%;
   background: var(--success);
   animation: pulse-dot 2.4s ease-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .badge::before {
-    animation: none;
-  }
 }
 
 .chips {
@@ -893,7 +1003,6 @@ ol {
 
 .note {
   padding: 1rem 1.2rem;
-  border-radius: var(--radius-sm);
   border: 1px solid var(--line-strong);
   border-left: 2px solid var(--accent);
   background: var(--surface);
@@ -946,277 +1055,18 @@ ol {
   content: "";
   position: absolute;
   inset: 0;
-  width: var(--progress, 0%);
+  width: var(--progress, 100%);
   border-radius: inherit;
   background: linear-gradient(90deg, var(--accent), var(--accent-soft));
-  transition: width 1.4s var(--ease-out);
+  transition: width 1.2s var(--ease-out);
 }
 
-/* ---------- Surfaces ---------- */
-
-.glass {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  backdrop-filter: blur(14px) saturate(130%);
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
-}
-
-/* Cards tilt slightly under a fine pointer (main.js sets --tx / --ty). Without JS: flat. */
-.card,
-.price-card,
-.highlight {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: clamp(1.25rem, 2.4vw, 1.75rem);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-  transform: perspective(900px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
-  transition: translate 0.45s var(--ease), scale 0.2s var(--ease), transform 0.45s var(--ease),
-    border-color 0.3s, box-shadow 0.45s, background-color 0.3s;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .card:hover,
-  .price-card:hover,
-  .highlight:hover {
-    translate: 0 -4px;
-    border-color: var(--line-strong);
-    background-color: var(--surface-2);
-    box-shadow: var(--shadow-hover);
-  }
-}
-
-.card:active,
-.price-card:active,
-.highlight:active {
-  scale: 0.985;
-}
-
-.card h3,
-.price-card h3,
-.highlight h3 {
-  margin: 0;
-}
-
-.card p,
-.price-card p,
-.highlight p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.card > .btn:last-child,
-.price-card > .btn:last-child {
-  margin-top: auto;
-  align-self: flex-start;
-}
-
-.highlight-kicker {
-  font-size: var(--text-min);
-  font-weight: 500;
-  color: var(--accent-soft);
-}
-
-.price-card.is-selected {
-  border-color: var(--plan-tint);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--plan-tint) 55%, transparent), var(--shadow-hover);
-}
-
-.cta-band {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: clamp(1.75rem, 4vw, 3rem);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line-strong);
-  background:
-    radial-gradient(80% 120% at 100% 0%, rgba(94, 106, 210, 0.16), transparent 60%),
-    var(--surface);
-}
-
-/* Slow light sweep across the call-to-action band */
-.cta-band::after {
-  content: "";
-  position: absolute;
-  inset: -40% -60%;
-  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.03) 50%, transparent 60%);
-  translate: -40% 0;
-  pointer-events: none;
-}
-
-.cta-band h2 {
-  margin: 0;
-}
-
-.cta-band p {
-  margin: 0;
-  color: var(--muted);
-}
-
-@media (min-width: 800px) {
-  .cta-band {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-/* ---------- Highlights: what makes us different (home and pricing) ---------- */
-
-.highlights,
-.differentiators {
-  display: grid;
-  gap: clamp(1rem, 2.5vw, 1.25rem);
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 640px) {
-  .highlights,
-  .differentiators {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1000px) {
-  .highlights,
-  .differentiators {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.highlights > *,
-.differentiators > * {
-  min-width: 0;
-}
-
-/* Thin accent rule grows across the top of each highlight on hover */
-.highlight::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 1.25rem;
-  right: 1.25rem;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-soft));
-  transform-origin: 0 50%;
-  transform: scaleX(0.2);
-  transition: transform 0.6s var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .highlight:hover::before {
-    transform: scaleX(1);
-  }
-}
-
-/* ---------- Pricing: plan picker ---------- */
-
-[data-plan-picker] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.35rem;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  width: fit-content;
-  max-width: 100%;
-}
-
-[data-plan-select] {
-  min-height: var(--touch);
-  padding: 0.5rem 1.1rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--subtle);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 500;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: color 0.25s, background-color 0.25s, border-color 0.25s, scale 0.2s var(--ease);
-}
-
-[data-plan-select]:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-[data-plan-select]:active {
-  scale: 0.97;
-}
-
-[data-plan-select][aria-expanded="true"] {
-  color: var(--text);
-  background: var(--surface-2);
-  border-color: var(--plan-tint);
-}
-
-[data-plan-detail] {
-  position: relative;
-  margin-top: 1.5rem;
-  padding: clamp(1.25rem, 3vw, 2.25rem);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  border-top: 2px solid var(--plan-tint);
-  background: var(--surface);
-}
-
-.js [data-plan-detail]:not([hidden]) {
-  animation: plan-in 0.5s var(--ease-out) both;
-}
-
-.plan-cols {
-  display: grid;
-  gap: 1.5rem;
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 800px) {
-  .plan-cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-[data-plan-detail] ul {
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 0.5rem;
-}
-
-[data-plan-detail] li {
-  position: relative;
-  padding-left: 1.5rem;
-  color: var(--muted);
-}
-
-[data-plan-detail] li::before {
-  content: "";
-  position: absolute;
-  left: 0.2rem;
-  top: 0.6em;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--plan-tint);
-}
-
-/* ---------- Timeline (progress line drawn by --tl from main.js) ---------- */
+/* ---------- Timeline (process) ---------- */
 
 .timeline {
   position: relative;
   display: grid;
-  gap: clamp(1.25rem, 3vw, 2rem);
+  gap: 1.25rem;
   margin: 0;
   padding: 0 0 0 2.25rem;
   list-style: none;
@@ -1226,43 +1076,162 @@ ol {
 .timeline::after {
   content: "";
   position: absolute;
-  left: 0.55rem;
-  top: 0.5rem;
+  left: 0.6rem;
+  top: 0.6rem;
+  bottom: 0.6rem;
   width: 2px;
   border-radius: 2px;
 }
 
 .timeline::before {
-  bottom: 0.5rem;
-  background: var(--line-strong);
+  background: var(--line);
 }
 
 .timeline::after {
-  height: calc(var(--tl, 0) * (100% - 1rem));
   background: linear-gradient(var(--accent), var(--accent-soft));
+  transform-origin: top;
+}
+
+.js .timeline::after {
+  transform: scaleY(var(--tl, 0));
 }
 
 .timeline > * {
   position: relative;
-  margin: 0;
 }
 
 .timeline > *::before {
   content: "";
   position: absolute;
-  left: -2rem;
+  left: -1.95rem;
   top: 0.35rem;
-  width: 0.7rem;
-  height: 0.7rem;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--bg);
-  border: 2px solid var(--line-strong);
-  transition: background-color 0.4s, border-color 0.4s;
+  border: 2px solid var(--accent);
 }
 
-.timeline > .is-reached::before {
-  background: var(--accent);
-  border-color: var(--accent-soft);
+/* ---------- Plan picker (pricing) ---------- */
+
+.plan-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+}
+
+[data-plan-select] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch);
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--muted);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.25s, border-color 0.3s, background-color 0.3s, scale 0.2s var(--ease);
+}
+
+[data-plan-select]:hover {
+  color: var(--text);
+  border-color: var(--tertiary);
+}
+
+[data-plan-select]:active {
+  scale: 0.97;
+}
+
+[data-plan-select][aria-expanded="true"] {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--plan-tint) 70%, transparent);
+  background: color-mix(in srgb, var(--plan-tint) 14%, transparent);
+}
+
+[data-plan-select][aria-expanded="true"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--plan-tint);
+}
+
+/* Detail panel: fades and slides in when its plan is chosen. Visible without JS. */
+[data-plan-detail] {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--plan-tint) 35%, var(--line));
+  background:
+    radial-gradient(70% 90% at 0% 0%, color-mix(in srgb, var(--plan-tint) 14%, transparent), transparent 70%),
+    var(--surface);
+  min-width: 0;
+}
+
+.js [data-plan-detail]:not([hidden]) {
+  animation: plan-in 0.5s var(--ease-out) backwards;
+}
+
+[data-plan-detail] h3 {
+  margin: 0;
+}
+
+[data-plan-detail] ul {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--muted);
+}
+
+[data-plan-detail] li + li {
+  margin-top: 0.4rem;
+}
+
+/* Billing toggle: segmented control, monthly / yearly */
+[data-price-toggle] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+}
+
+[data-billing] {
+  min-height: var(--touch);
+  padding: 0.4rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--subtle);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.25s, background-color 0.25s;
+}
+
+[data-billing]:hover {
+  color: var(--text);
+}
+
+[data-billing][aria-pressed="true"] {
+  color: var(--text);
+  background: var(--surface-3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.js .is-swap {
+  animation: price-swap 0.4s var(--ease-out) both;
 }
 
 /* ---------- FAQ ---------- */
@@ -1278,7 +1247,7 @@ ol {
   gap: 1rem;
   width: 100%;
   min-height: var(--touch);
-  padding: 1rem 0;
+  padding: 0.9rem 0;
   border: 0;
   background: none;
   color: var(--text);
@@ -1294,13 +1263,13 @@ ol {
   content: "+";
   flex: 0 0 auto;
   font-size: 1.4rem;
-  font-weight: 300;
+  line-height: 1;
   color: var(--accent-soft);
-  transition: rotate 0.35s var(--ease);
+  transition: transform 0.35s var(--ease);
 }
 
 .faq-q[aria-expanded="true"]::after {
-  rotate: 45deg;
+  transform: rotate(45deg);
 }
 
 .faq-q:hover {
@@ -1308,75 +1277,95 @@ ol {
 }
 
 .faq-a {
-  padding: 0 0 1.1rem;
+  padding: 0 0 1rem;
   color: var(--muted);
+  font-size: 1rem;
+}
+
+.faq-a p:last-child {
+  margin-bottom: 0;
 }
 
 .js .faq-a:not([hidden]) {
-  animation: faq-in 0.35s var(--ease-out) both;
-}
-
-@keyframes faq-in {
-  from { opacity: 0; translate: 0 -6px; }
+  animation: faq-in 0.35s var(--ease-out) backwards;
 }
 
 /* ---------- Forms ---------- */
 
 .form {
   display: grid;
-  gap: 1.1rem;
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  background: var(--surface);
+  gap: 1rem;
 }
 
 .field {
   display: grid;
   gap: 0.4rem;
+  min-width: 0;
 }
 
-.field label {
+.field > label,
+.form label {
   font-size: var(--text-min);
   font-weight: 500;
   color: var(--muted);
 }
 
-.field input,
-.field select,
-.field textarea {
+input,
+select,
+textarea {
   width: 100%;
   min-height: var(--touch);
-  padding: 0.6rem 0.85rem;
+  padding: 0.6rem 0.8rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line-strong);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: 1rem;
-  transition: border-color 0.25s, box-shadow 0.25s;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color 0.25s, box-shadow 0.25s, background-color 0.25s;
 }
 
-.field textarea {
-  min-height: 120px;
+select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--subtle) 50%),
+    linear-gradient(135deg, var(--subtle) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 2.2rem;
+}
+
+textarea {
+  min-height: 8rem;
   resize: vertical;
 }
 
-.field input::placeholder,
-.field textarea::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: var(--tertiary);
 }
 
-.field input:focus,
-.field select:focus,
-.field textarea:focus {
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--tertiary);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--accent-soft);
+  background: var(--surface-2);
   box-shadow: 0 0 0 3px rgba(94, 106, 210, 0.25);
 }
 
-.field [aria-invalid="true"] {
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
   border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(244, 166, 160, 0.14);
 }
 
 .field-error {
@@ -1389,23 +1378,39 @@ ol {
   display: none;
 }
 
-/* Status box after a valid inquiry: the visitor opens mailto or WhatsApp themselves */
-[data-form-status]:not(:empty) {
+/* Status box after the inquiry form: success offers mailto / WhatsApp links the visitor opens */
+[data-form-status] {
   display: grid;
   gap: 0.75rem;
   padding: 1rem 1.2rem;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(39, 166, 68, 0.4);
-  background: rgba(39, 166, 68, 0.08);
-  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-left: 2px solid var(--accent);
+  background: var(--surface);
+  font-size: var(--text-min);
+}
+
+[data-form-status]:empty {
+  display: none;
+}
+
+[data-form-status].is-success {
+  border-left-color: var(--success);
+  color: var(--success-text);
+}
+
+[data-form-status].is-error {
+  border-left-color: var(--danger);
+  color: var(--danger);
 }
 
 [data-form-status] p {
   margin: 0;
+  color: var(--text);
 }
 
-[data-form-status] .actions {
-  margin-top: 0.25rem;
+[data-form-status] .actions .btn {
+  min-height: var(--touch);
 }
 
 /* ---------- Tables ---------- */
@@ -1422,13 +1427,13 @@ ol {
   width: 100%;
   min-width: 36rem;
   border-collapse: collapse;
-  font-size: var(--text-min);
 }
 
 .table-wrap th,
 .table-wrap td {
-  padding: 0.9rem 1rem;
-  text-align: left;
+  padding: 0.85rem 1rem;
+  text-align: start;
+  font-size: var(--text-min);
   border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
@@ -1440,14 +1445,14 @@ ol {
 
 /* ---------- Footer ---------- */
 
-.site-footer {
-  padding: clamp(2.5rem, 6vw, 4rem) 0 2rem;
+footer {
+  padding: 4rem 0 2.5rem;
   border-top: 1px solid var(--line);
   color: var(--subtle);
   font-size: var(--text-min);
 }
 
-.site-footer a {
+footer a {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
@@ -1455,56 +1460,97 @@ ol {
   text-decoration: none;
 }
 
-.site-footer a:hover {
+footer a:hover {
   color: var(--text);
 }
 
-/* ---------- Touch feedback on phones (no hover) ---------- */
+/* ---------- Scroll reveal ----------
+   JS adds .js and .is-visible. Entrance runs as an animation with a backwards fill,
+   so once it ends the element returns to its normal styles and hover transitions stay free. */
+
+.js .reveal {
+  transition: transform 0.45s var(--ease), scale 0.2s var(--ease),
+    border-color 0.3s, box-shadow 0.45s, background-color 0.3s;
+}
+
+:where(.js .reveal:not(.is-visible)) {
+  opacity: 0;
+  translate: 0 26px;
+}
+
+.js .reveal.is-visible {
+  animation: reveal-in 0.8s var(--ease-out) var(--d, 0s) backwards;
+}
+
+/* Timeline steps stagger in when the progress line reaches them (main.js sets is-reached) */
+:where(.js .timeline > *:not(.is-reached)) {
+  opacity: 0;
+  translate: 0 18px;
+}
+
+.js .timeline > .is-reached {
+  animation: reveal-in 0.75s var(--ease-out) var(--sd, 0s) backwards;
+}
+
+/* ---------- Motion for interactive touch surfaces ---------- */
 
 @media (hover: none) {
+  .btn:active,
   .card:active,
   .price-card:active,
-  .highlight:active {
-    background: var(--surface-2);
-  }
-
-  .btn:active {
-    background-color: var(--surface-2);
+  .chips > *:active,
+  [data-plan-select]:active {
+    scale: 0.97;
   }
 }
 
-/* ---------- Reduced motion: switch every animation and transition off, show all content ---------- */
+/* ---------- Reduced motion: switch off animation and transition, show everything ---------- */
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   *,
   *::before,
   *::after {
     animation: none !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
-    scroll-behavior: auto !important;
-  }
-
-  .js .reveal,
-  :where(.js .reveal:not(.is-visible)),
-  .js .timeline > *,
-  :where(.js .timeline > *:not(.is-reached)) {
-    opacity: 1 !important;
-    translate: none !important;
+    transition: none !important;
   }
 
   .btn:hover,
   .card:hover,
   .price-card:hover,
-  .highlight:hover,
+  .highlights > *:hover,
+  .differentiators > *:hover,
   .chips > *:hover {
-    translate: none;
+    translate: none !important;
   }
 
   .card,
-  .price-card,
-  .highlight {
-    transform: none;
+  .price-card {
+    transform: none !important;
+  }
+
+  .reveal,
+  :where(.js .reveal:not(.is-visible)),
+  .timeline > *,
+  :where(.js .timeline > *:not(.is-reached)) {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  .js .timeline::after {
+    transform: scaleY(1) !important;
+  }
+
+  .js .differentiators > :not(.is-visible)::before,
+  .differentiators > *::before {
+    transform: none !important;
+  }
+
+  .progress::after {
+    width: var(--progress, 100%) !important;
   }
 }
 
@@ -1512,254 +1558,33 @@ ol {
 .skip-link:focus{left:0}
 img,svg{max-width:100%}
 /* generated for classes missing from the first pass */
-.contact-list {
-  display: grid;
-  gap: 0.25rem;
-  list-style: none;
-  margin: 1rem 0 0;
-  padding: 0;
-}
-
-.contact-list li a {
-  display: flex;
-  align-items: center;
-  min-height: var(--touch);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.copy {
-  color: var(--muted);
-  max-width: 60ch;
-}
-
-.faq {
-  display: grid;
-  gap: 0.75rem;
-  max-width: 800px;
-}
-
-.faq-item {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-
-.faq-heading {
-  margin: 0;
-  font-size: 1.05rem;
-  letter-spacing: -0.01em;
-}
-
-.faq-q {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  min-height: var(--touch);
-  margin: 0;
-  padding: 1rem 1.25rem;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.25s, color 0.25s;
-}
-
-.faq-q::after {
-  content: "+";
-  flex: 0 0 auto;
-  color: var(--accent-soft);
-  font-size: 1.25rem;
-  line-height: 1;
-  transition: transform 0.3s var(--ease);
-}
-
-.faq-q[aria-expanded="true"]::after {
-  transform: rotate(45deg);
-}
-
-.faq-q:hover {
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.faq-a {
-  padding: 0 1.25rem 1rem;
-  color: var(--muted);
-}
-
-.faq-a p:last-child {
-  margin-bottom: 0;
-}
-
-.feature-icon {
-  flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  margin-bottom: 0.75rem;
-}
-
-.footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2rem;
-  width: 100%;
-  max-width: 1200px;
-  margin-inline: auto;
-  padding: clamp(2rem, 5vw, 3rem) clamp(1.25rem, 4vw, 2.5rem);
-}
-
-.footer-inner > div {
-  max-width: 44ch;
-}
-
-.footer-inner p {
-  margin: 0.5rem 0 0;
-  color: var(--subtle);
-  font-size: var(--text-min);
-}
-
-.footer-inner ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.footer-inner ul a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.form-status {
-  min-height: 1.5em;
-  margin: 0.75rem 0 0;
-  color: var(--muted);
-  font-size: var(--text-min);
-}
-
-.form-status:empty {
-  min-height: 0;
-  margin: 0;
-}
-
-.hero-bg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.hero-bg svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.5;
-}
-
-.hero-bg .glow {
-  z-index: -1;
-}
-
-.hero-visual {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0.85;
-}
-
-.hero-visual .card {
-  width: min(90%, 360px);
-  padding: 1.25rem;
-}
-
-.hint {
-  margin: 0.35rem 0 0;
-  color: var(--tertiary);
-  font-size: var(--text-min);
-}
-
-.plan-details {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1.5rem;
-}
-
-.price {
-  font-family: var(--display);
-  font-size: clamp(2rem, min(3.6vw, 6svh), 3rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.price-block {
-  margin: 1rem 0 0.5rem;
-}
-
-.price-label {
-  margin: 0 0 0.25rem;
-  color: var(--subtle);
-  font-size: var(--text-min);
-}
-
-.price-note {
-  margin: 0 0 1rem;
-  color: var(--subtle);
-}
-
-.step {
-  position: relative;
-  margin: 0;
-  padding: 0 0 2rem 1.5rem;
-  list-style: none;
-  border-left: 1px solid var(--line);
-}
-
-.step:last-child {
-  padding-bottom: 0;
-}
-
-.step::before {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: 0.55rem;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.step-no,
-.step-tag {
-  display: inline-block;
-  margin-bottom: 0.5rem;
-  color: var(--accent-soft);
-  font-family: var(--mono);
-  font-size: var(--text-min);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-}
+.contact-links{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;list-style:none;padding:0;margin:1.5rem 0 0}
+.contact-links li{margin:0}
+.contact-links a{display:inline-flex;align-items:center;min-height:var(--touch);color:var(--accent-soft);text-decoration:none}
+.contact-links a:hover{color:var(--text)}
+.copy{max-width:60ch;color:var(--muted)}
+.copy p:last-child{margin-bottom:0}
+.faq-list{display:grid;gap:.75rem;max-width:52rem;margin-top:1.5rem}
+.feature-icon{display:block;flex:0 0 auto;width:28px;height:28px;margin:0 0 1rem;color:var(--accent-soft);stroke:currentColor}
+.footer-inner{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:2rem;max-width:1200px;margin-inline:auto;padding:clamp(2.5rem,6vw,4rem) clamp(1.25rem,4vw,2.5rem)}
+.footer-inner > div{max-width:36ch}
+.footer-inner strong{display:block;margin-bottom:.5rem;font-family:var(--display);font-size:1.05rem;font-weight:600;letter-spacing:-0.02em;color:var(--text)}
+.footer-inner p{color:var(--subtle);font-size:var(--text-min);margin:0}
+.footer-inner ul{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;list-style:none;margin:0;padding:0}
+.footer-inner a{display:inline-flex;align-items:center;min-height:var(--touch);color:var(--muted);text-decoration:none}
+.footer-inner a:hover{color:var(--text)}
+.hero-bg,.hero-visual{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.hero-bg svg{width:100%;height:100%;opacity:.5}
+.hint{margin:.4rem 0 0;font-size:var(--text-min);color:var(--tertiary)}
+.plan-details{display:grid;gap:1.25rem;margin-top:2rem}
+.price{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:.35rem;font-family:var(--display);font-size:clamp(2rem,4vw,2.75rem);font-weight:600;line-height:1.1;letter-spacing:-0.035em;color:var(--text);font-variant-numeric:tabular-nums}
+.price-block{margin:.5rem 0 1rem}
+.price-cycle{font-family:var(--font);font-size:var(--text-min);font-weight:500;letter-spacing:0;color:var(--subtle)}
+.price-label{margin:0 0 .5rem;font-size:var(--text-min);font-weight:500;color:var(--subtle)}
+.price-note{margin:0 0 .75rem;font-size:var(--text-min);color:var(--tertiary)}
+.step{position:relative;list-style:none;padding:1.25rem 0 1.25rem 0;border-top:1px solid var(--line)}
+.step h3{margin-bottom:.4rem}
+.step p{margin:0;color:var(--muted)}
+.step-no{display:block;margin-bottom:.5rem;font-family:var(--mono);font-size:var(--text-min);color:var(--accent-soft);letter-spacing:0.04em}
+.step-tag{display:inline-block;margin-bottom:.5rem;font-family:var(--mono);font-size:var(--text-min);letter-spacing:0.04em;color:var(--accent-soft)}
+.site-footer{position:relative;isolation:isolate;margin-top:auto;border-top:1px solid var(--line);background:var(--bg-raised);color:var(--subtle)}

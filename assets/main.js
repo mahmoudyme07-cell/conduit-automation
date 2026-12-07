@@ -73,6 +73,10 @@
     enterprise: '#828fff'
   };
 
+  // Shared state for the reveal observer (set up in initReveal)
+  var pending = [];
+  var observer = null;
+
   var idCounter = 0;
   function uid(prefix) {
     idCounter += 1;
@@ -129,7 +133,11 @@
     if (!toggle || !nav) return;
 
     var header = toggle.closest('.site-header') || doc.body;
-    var desktop = win.matchMedia('(min-width: 900px)');
+    var desktop = win.matchMedia ? win.matchMedia('(min-width: 900px)') : null;
+
+    function isDesktop() {
+      return !!(desktop && desktop.matches);
+    }
 
     function isOpen() {
       return toggle.getAttribute('aria-expanded') === 'true';
@@ -139,8 +147,10 @@
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
       nav.classList.toggle('is-open', open);
-      doc.body.classList.toggle('menu-open', open && !desktop.matches);
+      doc.body.classList.toggle('menu-open', open && !isDesktop());
     }
+
+    setOpen(isOpen());
 
     toggle.addEventListener('click', function () {
       setOpen(!isOpen());
@@ -166,13 +176,15 @@
       }
     });
 
-    function onBreakpoint(event) {
-      if (event.matches) setOpen(false);
-    }
-    if (desktop.addEventListener) {
-      desktop.addEventListener('change', onBreakpoint);
-    } else if (desktop.addListener) {
-      desktop.addListener(onBreakpoint);
+    if (desktop) {
+      var onBreakpoint = function (event) {
+        if (event.matches) setOpen(false);
+      };
+      if (desktop.addEventListener) {
+        desktop.addEventListener('change', onBreakpoint);
+      } else if (desktop.addListener) {
+        desktop.addListener(onBreakpoint);
+      }
     }
   }
 
@@ -469,7 +481,7 @@
     if (el.hasAttribute('data-count')) {
       var info = parseCount(el.textContent);
       if (!info) return null;
-      if (!prefersReduced) el.textContent = formatCount(0, info);
+      if (!prefersReduced && hasIO) el.textContent = formatCount(0, info);
       return function () {
         if (!prefersReduced) animateCount(el, info);
       };
@@ -482,11 +494,7 @@
 
   /* ---------- Scroll reveal: small threshold and margin, short stagger, never stuck hidden ---------- */
 
-  var pending = [];
-  var observer = null;
-
-  // Shows an element once and stops watching it. Removes the stagger delay after the entrance,
-  // so hover transitions on that element are not delayed later.
+  // Shows an element once and stops watching it.
   function settle(el) {
     for (var i = pending.length - 1; i >= 0; i -= 1) {
       if (pending[i].el === el) {
@@ -497,16 +505,18 @@
     if (observer) observer.unobserve(el);
   }
 
-  // Anything whose top edge is above 98% of the viewport is shown on the next frame.
+  // Anything rendered whose top edge is above 98% of the viewport is shown on the next frame.
   // This is the safety net for late or missing IntersectionObserver callbacks.
   function sweep() {
     if (!pending.length) return;
     var limit = win.innerHeight * 0.98;
     pending.slice().forEach(function (entry) {
+      if (!entry.el.getClientRects().length) return; // not rendered (hidden panel, closed FAQ)
       if (entry.el.getBoundingClientRect().top < limit) settle(entry.el);
     });
   }
 
+  // Removes the stagger delay after the entrance, so hover transitions are not delayed later.
   function clearDelay(el) {
     win.setTimeout(function () {
       el.style.removeProperty('--d');
@@ -525,10 +535,7 @@
     // Direct children of grids and highlight rows get a short, capped stagger.
     toArray(doc.querySelectorAll('.grid, .highlights, .differentiators')).forEach(function (grid) {
       toArray(grid.children).forEach(function (child, index) {
-        if (child.classList.contains('reveal') || child.classList.contains('timeline') ||
-          child.closest('.timeline')) {
-          return;
-        }
+        if (child.classList.contains('reveal') || child.closest('.timeline')) return;
         child.classList.add('reveal');
         child.style.setProperty('--d', (Math.min(index, 5) * 0.08).toFixed(2) + 's');
       });
@@ -541,12 +548,12 @@
     // Each entry: the element and the function that plays its visible state.
     var entries = [];
 
-    toArray(doc.querySelectorAll('.reveal, .timeline')).forEach(function (el) {
+    toArray(doc.querySelectorAll('.reveal')).forEach(function (el) {
       entries.push({
         el: el,
         show: function () {
           el.classList.add('is-visible');
-          if (el.classList.contains('reveal')) clearDelay(el);
+          clearDelay(el);
         }
       });
     });
@@ -556,9 +563,7 @@
       if (show) {
         entries.push({
           el: el,
-          show: function () {
-            show();
-          }
+          show: show
         });
       }
     });
@@ -567,7 +572,7 @@
 
     if (!entries.length) return;
 
-    if (prefersReduced) {
+    if (prefersReduced || !hasIO) {
       entries.forEach(function (entry) {
         entry.show();
       });
@@ -576,190 +581,181 @@
 
     pending = entries;
 
-    if (hasIO) {
-      observer = new IntersectionObserver(function (records) {
-        records.forEach(function (record) {
-          if (record.isIntersecting) settle(record.target);
-        });
-      }, { threshold: 0.01, rootMargin: '0px 0px -2% 0px' });
-
-      entries.forEach(function (entry) {
-        observer.observe(entry.el);
+    observer = new IntersectionObserver(function (records) {
+      records.forEach(function (record) {
+        if (record.isIntersecting) settle(record.target);
       });
-    }
+    }, { threshold: 0.01, rootMargin: '0px 0px -2% 0px' });
+
+    entries.forEach(function (entry) {
+      observer.observe(entry.el);
+    });
 
     sweep();
-    win.setTimeout(requestFrame, 1200);
-    win.setTimeout(sweep, 4000);
   }
 
-  /* ---------- FAQ accordion ---------- */
+  /* ---------- FAQ accordion (aria-expanded on the button, panel hidden when closed) ---------- */
 
   function initFaq() {
     toArray(doc.querySelectorAll('.faq-item')).forEach(function (item) {
-      var question = item.querySelector('.faq-q');
-      var answer = item.querySelector('.faq-a');
-      if (!question || !answer) return;
+      var q = item.querySelector('.faq-q');
+      var a = item.querySelector('.faq-a');
+      if (!q || !a) return;
 
-      if (!answer.id) answer.id = uid('faq-a');
-      question.setAttribute('aria-controls', answer.id);
+      if (!a.id) a.id = uid('faq');
+      q.setAttribute('aria-controls', a.id);
 
-      var open = question.getAttribute('aria-expanded') === 'true';
-      question.setAttribute('aria-expanded', open ? 'true' : 'false');
-      answer.hidden = !open;
+      var open = q.getAttribute('aria-expanded') === 'true';
+      q.setAttribute('aria-expanded', open ? 'true' : 'false');
+      a.hidden = !open;
+      item.classList.toggle('is-open', open);
 
-      question.addEventListener('click', function () {
-        var next = question.getAttribute('aria-expanded') !== 'true';
-        question.setAttribute('aria-expanded', next ? 'true' : 'false');
-        answer.hidden = !next;
+      q.addEventListener('click', function () {
+        var next = q.getAttribute('aria-expanded') !== 'true';
+        q.setAttribute('aria-expanded', next ? 'true' : 'false');
+        a.hidden = !next;
+        item.classList.toggle('is-open', next);
       });
     });
   }
 
-  /* ---------- Pricing toggle ---------- */
+  /* ---------- Pricing billing toggle: real monthly / yearly values from the markup ---------- */
 
-  function initPriceToggle() {
-    var toggles = toArray(doc.querySelectorAll('[data-price-toggle]'));
-    if (!toggles.length) return;
+  function initBilling() {
+    var wraps = toArray(doc.querySelectorAll('[data-price-toggle]'));
+    if (!wraps.length) return;
 
-    var buttons = [];
-    toggles.forEach(function (wrap) {
-      toArray(wrap.querySelectorAll('[data-billing]')).forEach(function (button) {
-        buttons.push(button);
-      });
-    });
-    if (!buttons.length) return;
+    var priced = toArray(doc.querySelectorAll('[data-monthly], [data-yearly]'));
 
-    var priceEls = toArray(doc.querySelectorAll('[data-monthly], [data-yearly]'));
+    wraps.forEach(function (wrap) {
+      var buttons = toArray(wrap.querySelectorAll('[data-billing]'));
+      if (!buttons.length) return;
 
-    function setCycle(cycle) {
-      buttons.forEach(function (button) {
-        var on = button.getAttribute('data-billing') === cycle;
-        button.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-
-      toggles.forEach(function (wrap) {
+      function apply(cycle, animate) {
+        buttons.forEach(function (b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-billing') === cycle ? 'true' : 'false');
+        });
         wrap.setAttribute('data-cycle', cycle);
-      });
 
-      priceEls.forEach(function (el) {
-        var value = el.getAttribute('data-' + cycle);
-        if (value !== null) {
+        priced.forEach(function (el) {
+          var value = el.getAttribute('data-' + cycle);
+          if (value === null || el.textContent === value) return;
           el.textContent = value;
+          if (animate && !prefersReduced) {
+            el.classList.remove('is-swap');
+            void el.offsetWidth; // restart the swap animation
+            el.classList.add('is-swap');
+          }
+        });
+      }
+
+      var initial = null;
+      buttons.forEach(function (b) {
+        if (!initial && b.getAttribute('aria-pressed') === 'true') {
+          initial = b.getAttribute('data-billing');
         }
       });
-    }
+      if (!initial) {
+        initial = buttons.some(function (b) { return b.getAttribute('data-billing') === 'monthly'; })
+          ? 'monthly'
+          : buttons[0].getAttribute('data-billing');
+      }
 
-    buttons.forEach(function (button) {
-      button.addEventListener('click', function () {
-        setCycle(button.getAttribute('data-billing'));
+      buttons.forEach(function (b) {
+        b.addEventListener('click', function () {
+          apply(b.getAttribute('data-billing'), true);
+        });
       });
+
+      apply(initial, false);
     });
-
-    var initial = 'monthly';
-    var pressed = buttons.filter(function (button) {
-      return button.getAttribute('aria-pressed') === 'true';
-    })[0];
-    if (pressed) initial = pressed.getAttribute('data-billing');
-
-    setCycle(initial);
   }
 
-  /* ---------- Plan picker: one plan panel open at a time, keyboard friendly ---------- */
+  /* ---------- Plan picker (pricing): one detail panel open at a time, keyboard friendly ---------- */
 
   function initPlanPicker() {
     var buttons = toArray(doc.querySelectorAll('[data-plan-select]'));
     var panels = toArray(doc.querySelectorAll('[data-plan-detail]'));
     if (!buttons.length || !panels.length) return;
 
-    var picker = doc.querySelector('[data-plan-picker]');
-
-    // Panels by key (first one wins if a key is repeated)
-    var panelByKey = {};
-    panels.forEach(function (panel) {
-      var key = panel.getAttribute('data-plan-detail');
-      if (!key || panelByKey[key]) return;
-      panelByKey[key] = panel;
-      if (!panel.id) panel.id = uid('plan-' + key);
+    var byPlan = {};
+    panels.forEach(function (p) {
+      var key = p.getAttribute('data-plan-detail');
+      if (!p.id) p.id = uid('plan-' + key);
+      p.setAttribute('role', 'region');
+      byPlan[key] = p;
     });
 
-    // Buttons by key; only keep keys that have a panel
-    var buttonByKey = {};
-    buttons.forEach(function (button) {
-      var key = button.getAttribute('data-plan-select');
-      if (!key || buttonByKey[key] || !panelByKey[key]) return;
-      buttonByKey[key] = button;
-      if (!button.getAttribute('type')) button.setAttribute('type', 'button');
-      button.setAttribute('aria-controls', panelByKey[key].id);
+    buttons.forEach(function (b) {
+      var key = b.getAttribute('data-plan-select');
+      var p = byPlan[key];
+      if (!p) return;
+      if (!b.id) b.id = uid('plan-btn');
+      b.setAttribute('aria-controls', p.id);
+      p.setAttribute('aria-labelledby', b.id);
     });
 
-    // Drop panels that have no matching button, so only reachable plans exist.
-    Object.keys(panelByKey).forEach(function (key) {
-      if (!buttonByKey[key]) delete panelByKey[key];
-    });
+    function select(plan, userInitiated) {
+      if (!byPlan[plan]) return;
 
-    var list = buttons.filter(function (button) {
-      var key = button.getAttribute('data-plan-select');
-      return key && buttonByKey[key] === button;
-    });
-    if (!list.length) return;
-
-    function keyOf(button) {
-      return button.getAttribute('data-plan-select');
-    }
-
-    var current = null;
-
-    function select(key) {
-      if (!panelByKey[key]) return;
-      current = key;
-
-      list.forEach(function (button) {
-        var on = keyOf(button) === key;
-        button.setAttribute('aria-expanded', on ? 'true' : 'false');
-        var card = button.closest('.price-card');
+      buttons.forEach(function (b) {
+        var on = b.getAttribute('data-plan-select') === plan;
+        b.setAttribute('aria-expanded', on ? 'true' : 'false');
+        var card = b.closest('.price-card');
         if (card) card.classList.toggle('is-selected', on);
       });
 
-      Object.keys(panelByKey).forEach(function (k) {
-        panelByKey[k].hidden = k !== key;
+      panels.forEach(function (p) {
+        p.hidden = p.getAttribute('data-plan-detail') !== plan;
       });
 
-      if (picker) picker.setAttribute('data-plan-current', key);
-      if (PLAN_TINTS[key]) root.style.setProperty('--plan-tint', PLAN_TINTS[key]);
+      doc.body.setAttribute('data-plan', plan);
+      root.style.setProperty('--plan-tint', PLAN_TINTS[plan] || '#5e6ad2');
+
+      // After a visitor picks a plan, bring its panel into view if it is below the fold.
+      if (userInitiated && !prefersReduced) {
+        var panel = byPlan[plan];
+        if (panel.getBoundingClientRect().top > win.innerHeight * 0.85) {
+          panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
     }
 
-    // Initial plan: the button with aria-expanded="true", otherwise Professional, otherwise the first.
-    var initialKey = null;
-    var expanded = list.filter(function (button) {
-      return button.getAttribute('aria-expanded') === 'true';
-    })[0];
-    if (expanded) initialKey = keyOf(expanded);
-    if (!initialKey || !panelByKey[initialKey]) {
-      initialKey = panelByKey.professional ? 'professional' : keyOf(list[0]);
+    // Initial plan: the button with aria-expanded="true", else Professional, else the first one.
+    var initial = null;
+    buttons.forEach(function (b) {
+      if (!initial && b.getAttribute('aria-expanded') === 'true') {
+        initial = b.getAttribute('data-plan-select');
+      }
+    });
+    if (!initial || !byPlan[initial]) {
+      initial = byPlan.professional ? 'professional' : Object.keys(byPlan)[0];
     }
 
-    list.forEach(function (button, index) {
-      button.addEventListener('click', function () {
-        select(keyOf(button));
+    buttons.forEach(function (b, index) {
+      var key = b.getAttribute('data-plan-select');
+
+      b.addEventListener('click', function () {
+        select(key, true);
       });
 
-      button.addEventListener('keydown', function (event) {
+      b.addEventListener('keydown', function (event) {
+        var n = buttons.length;
         var target = null;
         switch (event.key) {
           case 'ArrowRight':
           case 'ArrowDown':
-            target = list[(index + 1) % list.length];
+            target = buttons[(index + 1) % n];
             break;
           case 'ArrowLeft':
           case 'ArrowUp':
-            target = list[(index - 1 + list.length) % list.length];
+            target = buttons[(index - 1 + n) % n];
             break;
           case 'Home':
-            target = list[0];
+            target = buttons[0];
             break;
           case 'End':
-            target = list[list.length - 1];
+            target = buttons[n - 1];
             break;
           default:
             return;
@@ -769,146 +765,181 @@
       });
     });
 
-    // Legacy hook: [data-select-plan] inside a .price-card marks that card as selected.
-    toArray(doc.querySelectorAll('[data-select-plan]')).forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var card = btn.closest('.price-card');
-        if (!card || !card.parentElement) return;
-        toArray(card.parentElement.querySelectorAll('.price-card')).forEach(function (c) {
-          c.classList.toggle('is-selected', c === card);
-        });
+    // Legacy hook: [data-select-plan] inside a .price-card selects that card's plan.
+    toArray(doc.querySelectorAll('[data-select-plan]')).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var plan = b.getAttribute('data-select-plan');
+        if (!byPlan[plan]) {
+          var card = b.closest('.price-card');
+          var own = card ? card.querySelector('[data-plan-select]') : null;
+          plan = own ? own.getAttribute('data-plan-select') : null;
+        }
+        if (plan) select(plan, true);
       });
     });
 
-    select(initialKey);
+    select(initial, false);
   }
 
-  /* ---------- Inquiry form: validates, then offers mailto / WhatsApp links. Never sends over the network. ---------- */
+  /* ---------- Inquiry form: validation, then a status box with links the visitor opens themselves ---------- */
 
-  function initInquiryForms() {
+  function labelFor(form, control) {
+    var text = '';
+    toArray(form.querySelectorAll('label')).forEach(function (label) {
+      if (!text && control.id && label.htmlFor === control.id) {
+        text = label.textContent;
+      }
+    });
+    if (!text) {
+      var wrapping = control.closest('label');
+      if (wrapping) text = wrapping.textContent;
+    }
+    text = text.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+    return text || control.name || control.id || 'Field';
+  }
+
+  function problemWith(control) {
+    var type = (control.type || '').toLowerCase();
+    if (type === 'checkbox') {
+      return control.required && !control.checked ? 'Please tick this box.' : '';
+    }
+    var value = (control.value || '').trim();
+    if (control.required && !value) {
+      return control.tagName === 'SELECT' ? 'Please choose an option.' : 'This field is required.';
+    }
+    if (value && type === 'email' && !EMAIL_RE.test(value)) {
+      return 'Enter a valid email address.';
+    }
+    if (value && type === 'tel' && value.replace(/\D/g, '').length < 7) {
+      return 'Enter a valid phone number.';
+    }
+    return '';
+  }
+
+  function setFieldError(control, message) {
+    var err = control.getAttribute('aria-describedby') && doc.getElementById(control.getAttribute('aria-describedby'));
+    control.setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (err) err.textContent = message;
+  }
+
+  function showStatus(box, kind, message, links) {
+    if (!box) return;
+    box.classList.remove('is-success', 'is-error');
+    box.classList.add(kind === 'success' ? 'is-success' : 'is-error');
+    while (box.firstChild) box.removeChild(box.firstChild);
+
+    var p = doc.createElement('p');
+    p.textContent = message;
+    box.appendChild(p);
+
+    if (links && links.length) {
+      var row = doc.createElement('div');
+      row.className = 'actions';
+      links.forEach(function (item) {
+        var a = doc.createElement('a');
+        a.className = 'btn btn-ghost';
+        a.href = item.href;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = item.label;
+        row.appendChild(a);
+      });
+      box.appendChild(row);
+    }
+  }
+
+  function initForms() {
     toArray(doc.querySelectorAll('form[data-inquiry-form]')).forEach(function (form) {
       var email = (form.getAttribute('data-email') || '').trim();
       var whatsapp = (form.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
       var status = form.querySelector('[data-form-status]');
 
-      var fields = toArray(form.querySelectorAll('input, select, textarea')).filter(function (field) {
-        return SKIP_TYPES.indexOf((field.type || '').toLowerCase()) === -1;
-      });
-
-      function errorFor(field) {
-        var wrap = field.closest('.field') || field;
-        var next = wrap.nextElementSibling;
-        if (!next || !next.classList.contains('field-error')) {
-          next = doc.createElement('p');
-          next.className = 'field-error';
-          next.id = uid('err');
-          wrap.parentNode.insertBefore(next, wrap.nextSibling);
-        }
-        return next;
-      }
-
-      function message(field) {
-        var value = (field.value || '').trim();
-        if (field.required && !value) {
-          return field.tagName === 'SELECT' ? 'Please choose an option.' : 'This field is required.';
-        }
-        if (value && field.type === 'email' && !EMAIL_RE.test(value)) {
-          return 'Enter a valid email address.';
-        }
-        return '';
-      }
-
-      function check(field) {
-        var msg = message(field);
-        var err = errorFor(field);
-        err.textContent = msg;
-        if (msg) {
-          field.setAttribute('aria-invalid', 'true');
-          field.setAttribute('aria-describedby', err.id);
-        } else {
-          field.removeAttribute('aria-invalid');
-          field.removeAttribute('aria-describedby');
-        }
-        return !msg;
-      }
-
-      fields.forEach(function (field) {
-        errorFor(field);
-        field.addEventListener('blur', function () {
-          if (field.value || field.getAttribute('aria-invalid') === 'true') check(field);
-        });
-        field.addEventListener('input', function () {
-          if (field.getAttribute('aria-invalid') === 'true') check(field);
-        });
-      });
-
-      function labelOf(field) {
-        var label = field.labels && field.labels[0];
-        return (label ? label.textContent : field.name || field.placeholder || '').trim();
-      }
-
-      function buildStatus(lines) {
-        if (!status) return;
-        var body = lines.join('\n');
-        status.textContent = '';
+      if (status) {
         status.setAttribute('role', 'status');
-        status.setAttribute('tabindex', '-1');
-
-        var p = doc.createElement('p');
-        p.textContent = 'Thank you. The team has your details. Send them now by email or WhatsApp, and we will follow up with you.';
-        status.appendChild(p);
-
-        var actions = doc.createElement('div');
-        actions.className = 'actions';
-
-        if (email) {
-          var mail = doc.createElement('a');
-          mail.className = 'btn btn-primary';
-          mail.href = 'mailto:' + email + '?subject=' + encodeURIComponent(SUBJECT) +
-            '&body=' + encodeURIComponent(body);
-          mail.textContent = 'Send by email';
-          actions.appendChild(mail);
-        }
-
-        if (whatsapp.length >= 6) {
-          var wa = doc.createElement('a');
-          wa.className = 'btn btn-ghost';
-          wa.href = 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(body);
-          wa.textContent = 'Send on WhatsApp';
-          actions.appendChild(wa);
-        }
-
-        status.appendChild(actions);
-        status.hidden = false;
-        status.focus({ preventScroll: true });
+        status.setAttribute('aria-live', 'polite');
       }
+
+      var controls = toArray(form.querySelectorAll('input, select, textarea')).filter(function (c) {
+        return SKIP_TYPES.indexOf((c.type || '').toLowerCase()) === -1;
+      });
+
+      controls.forEach(function (control) {
+        var field = control.closest('.field');
+        if (!field) return;
+
+        var err = field.nextElementSibling;
+        if (!err || !err.classList.contains('field-error')) {
+          err = doc.createElement('p');
+          err.className = 'field-error';
+          field.parentNode.insertBefore(err, field.nextSibling);
+        }
+        if (!err.id) err.id = uid('err');
+        control.setAttribute('aria-describedby', err.id);
+
+        var recheck = function () {
+          if (control.getAttribute('aria-invalid') === 'true') {
+            setFieldError(control, problemWith(control));
+          }
+        };
+        control.addEventListener('input', recheck);
+        control.addEventListener('change', recheck);
+      });
+
+      // Our own validation messages are used, so the browser's bubbles are switched off.
+      form.setAttribute('novalidate', '');
 
       form.addEventListener('submit', function (event) {
         event.preventDefault();
 
-        var firstInvalid = null;
-        fields.forEach(function (field) {
-          var ok = check(field);
-          if (!ok && !firstInvalid) firstInvalid = field;
+        var firstBad = null;
+        controls.forEach(function (control) {
+          var message = problemWith(control);
+          setFieldError(control, message);
+          if (message && !firstBad) firstBad = control;
         });
 
-        if (firstInvalid) {
-          firstInvalid.focus();
+        if (firstBad) {
+          firstBad.focus();
+          showStatus(status, 'error', 'Please check the highlighted fields and try again.');
           return;
         }
 
         var lines = [];
-        fields.forEach(function (field) {
-          var value = (field.value || '').trim();
-          if (value) lines.push(labelOf(field) + ': ' + value);
+        controls.forEach(function (control) {
+          var value = control.type === 'checkbox'
+            ? (control.checked ? 'Yes' : 'No')
+            : (control.value || '').trim();
+          if (!value) return;
+          lines.push(labelFor(form, control) + ': ' + value);
         });
 
-        buildStatus(lines);
+        var body = lines.join('\n');
+        var links = [];
+
+        if (EMAIL_RE.test(email)) {
+          links.push({
+            label: 'Send by email',
+            href: 'mailto:' + email + '?subject=' + encodeURIComponent(SUBJECT) + '&body=' + encodeURIComponent(body)
+          });
+        }
+        if (whatsapp.length >= 7) {
+          links.push({
+            label: 'Send on WhatsApp',
+            href: 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(SUBJECT + '\n\n' + body)
+          });
+        }
+
+        showStatus(
+          status,
+          'success',
+          'Thanks. Your details are ready. Open one of the links below to send them to our team, who will follow up with you.',
+          links
+        );
       });
     });
   }
 
-  /* ---------- Init ---------- */
+  /* ---------- Start ---------- */
 
   ready(function () {
     initMenu();
@@ -919,11 +950,12 @@
     initParallax();
     initTilt();
     initMagnetic();
-    initFaq();
-    initPriceToggle();
-    initPlanPicker();
-    initInquiryForms();
     initTimelineFill();
     initReveal();
+    initFaq();
+    initBilling();
+    initPlanPicker();
+    initForms();
+    requestFrame();
   });
 })();
