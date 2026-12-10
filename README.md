@@ -12,7 +12,7 @@ Pages: index.html, services.html, pricing.html, about.html, contact.html
 ## Deploy (Cloudflare)
 `wrangler.jsonc` holds the settings, so `npx wrangler deploy` is enough. `.assetsignore` keeps `.git`, plan.json, docs and config out of the site.
 
-Automatic deploys: in the Cloudflare dashboard, open Workers & Pages, select `conduit-automation`, then Settings, Builds, Connect, and pick this repository with branch `main`. After that, every push to `main` goes live.
+Automatic deploys: in the Cloudflare dashboard, open Workers & Pages, select `conduit-automation`, then Settings, Builds, Connect, and pick this repository with branch `main`. After that, every push to `main` goes live. The build command stays empty and the deploy command is `npx wrangler deploy`.
 
 ## The contact form
 The form sends inquiries through Web3Forms (free plan: 250 submissions a month, built-in spam filtering).
