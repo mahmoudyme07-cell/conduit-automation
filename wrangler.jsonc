@@ -1,0 +1,9 @@
+{
+  // Static site served by Cloudflare Workers (assets only, no Worker script).
+  // The name must match the Worker in the Cloudflare dashboard.
+  "name": "conduit-automation",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  }
+}

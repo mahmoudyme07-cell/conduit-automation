@@ -4,3 +4,4 @@ README.md
 plan.json
 .gitignore
 .assetsignore
+wrangler.jsonc

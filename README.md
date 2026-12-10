@@ -10,7 +10,9 @@ Pages: index.html, services.html, pricing.html, about.html, contact.html
 - Style: `assets/styles.css`. Behaviour: `assets/main.js`.
 
 ## Deploy (Cloudflare)
-`wrangler deploy --assets=. --name <name> --compatibility-date 2026-12-01` (`.assetsignore` keeps `.git`, plan.json and docs out).
+`wrangler.jsonc` holds the settings, so `npx wrangler deploy` is enough. `.assetsignore` keeps `.git`, plan.json, docs and config out of the site.
+
+Automatic deploys: in the Cloudflare dashboard, open Workers & Pages, select `conduit-automation`, then Settings, Builds, Connect, and pick this repository with branch `main`. After that, every push to `main` goes live.
 
 ## The contact form
 The form sends inquiries through Web3Forms (free plan: 250 submissions a month, built-in spam filtering).
