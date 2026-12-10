@@ -1,6 +1,7 @@
 /*
   Conduit Automation - shared behaviour.
-  Vanilla JS. No libraries, no network requests, no inline event attributes.
+  Vanilla JS. No libraries, no inline event attributes. The only network request is the
+  inquiry form's POST to its own action URL, and only when an access key is set.
 
   Markup contract:
   - Mobile menu: .nav-toggle[aria-controls="site-nav"] and #site-nav (inside .site-header).
@@ -47,8 +48,10 @@
   - Hamburger morphs to X (CSS). Mobile menu closes on link, Escape, outside tap or breakpoint change.
   - Cards and [data-magnetic] buttons respond to the pointer on fine pointers only.
   - [data-select-plan] buttons inside a .price-card select that plan (legacy hook, still supported).
-  - On a successful inquiry the status box offers mailto and WhatsApp links the visitor opens
-    themselves. The script never sends anything over the network.
+  - Inquiry form delivery: when the form's hidden [data-form-key] input has a value, a valid
+    inquiry is POSTed as JSON to the form's action URL (Web3Forms). On failure, or while the key
+    is empty, the status box offers prefilled mailto and WhatsApp links instead.
+    [data-form-offline-note] elements are removed once online sending is available.
 */
 (function () {
   'use strict';
@@ -824,6 +827,7 @@
 
   function showStatus(box, kind, message, links) {
     if (!box) return;
+    box.hidden = false;
     box.classList.remove('is-success', 'is-error');
     box.classList.add(kind === 'success' ? 'is-success' : 'is-error');
     while (box.firstChild) box.removeChild(box.firstChild);
@@ -853,6 +857,19 @@
       var email = (form.getAttribute('data-email') || '').trim();
       var whatsapp = (form.getAttribute('data-whatsapp') || '').replace(/\D/g, '');
       var status = form.querySelector('[data-form-status]');
+      var keyInput = form.querySelector('[data-form-key]');
+      var accessKey = keyInput ? (keyInput.value || '').trim() : '';
+      var endpoint = (form.getAttribute('action') || '').trim();
+      var canSend = !!(accessKey && /^https:\/\//.test(endpoint) && win.fetch);
+      var submitBtn = form.querySelector('button[type="submit"]');
+      var honeypot = form.querySelector('input[name="botcheck"]');
+
+      // The "send by email or WhatsApp" notice is only true while online sending is off.
+      if (canSend) {
+        toArray(doc.querySelectorAll('[data-form-offline-note]')).forEach(function (note) {
+          note.parentNode.removeChild(note);
+        });
+      }
 
       if (status) {
         status.setAttribute('role', 'status');
@@ -860,10 +877,41 @@
       }
 
       var controls = toArray(form.querySelectorAll('input, select, textarea')).filter(function (c) {
-        return SKIP_TYPES.indexOf((c.type || '').toLowerCase()) === -1;
+        return SKIP_TYPES.indexOf((c.type || '').toLowerCase()) === -1 && c !== honeypot;
       });
 
-      controls.forEach(function (control) {
+      // Radio buttons are checked as one group, using the first button in each group.
+      var groupSeen = {};
+      var checks = controls.filter(function (c) {
+        if ((c.type || '').toLowerCase() !== 'radio') return true;
+        if (groupSeen[c.name]) return false;
+        groupSeen[c.name] = true;
+        return true;
+      });
+
+      function checkedRadio(name) {
+        var picked = null;
+        toArray(form.querySelectorAll('input[type="radio"]')).forEach(function (r) {
+          if (r.name === name && r.checked) picked = r;
+        });
+        return picked;
+      }
+
+      function problemFor(control) {
+        if ((control.type || '').toLowerCase() === 'radio') {
+          return control.required && !checkedRadio(control.name) ? 'Please choose one option.' : '';
+        }
+        var base = problemWith(control);
+        if (base) return base;
+        var min = parseInt(control.getAttribute('minlength') || '0', 10);
+        var len = (control.value || '').trim().length;
+        if (min && len && len < min) {
+          return 'Please write at least ' + min + ' characters.';
+        }
+        return '';
+      }
+
+      checks.forEach(function (control) {
         var field = control.closest('.field');
         if (!field) return;
 
@@ -878,44 +926,53 @@
 
         var recheck = function () {
           if (control.getAttribute('aria-invalid') === 'true') {
-            setFieldError(control, problemWith(control));
+            setFieldError(control, problemFor(control));
           }
         };
-        control.addEventListener('input', recheck);
-        control.addEventListener('change', recheck);
+        if ((control.type || '').toLowerCase() === 'radio') {
+          toArray(form.querySelectorAll('input[type="radio"]')).forEach(function (r) {
+            if (r.name === control.name) r.addEventListener('change', recheck);
+          });
+        } else {
+          control.addEventListener('input', recheck);
+          control.addEventListener('change', recheck);
+        }
       });
 
       // Our own validation messages are used, so the browser's bubbles are switched off.
       form.setAttribute('novalidate', '');
 
-      form.addEventListener('submit', function (event) {
-        event.preventDefault();
-
-        var firstBad = null;
+      // Field name -> readable label, value. Radio groups give one line.
+      function collect() {
+        var rows = [];
+        var done = {};
         controls.forEach(function (control) {
-          var message = problemWith(control);
-          setFieldError(control, message);
-          if (message && !firstBad) firstBad = control;
-        });
-
-        if (firstBad) {
-          firstBad.focus();
-          showStatus(status, 'error', 'Please check the highlighted fields and try again.');
-          return;
-        }
-
-        var lines = [];
-        controls.forEach(function (control) {
-          var value = control.type === 'checkbox'
-            ? (control.checked ? 'Yes' : 'No')
-            : (control.value || '').trim();
+          var type = (control.type || '').toLowerCase();
+          var label;
+          var value;
+          if (type === 'radio') {
+            if (done[control.name]) return;
+            done[control.name] = true;
+            var picked = checkedRadio(control.name);
+            var fs = control.closest('fieldset');
+            var legend = fs && fs.querySelector('legend');
+            label = legend ? legend.textContent.replace(/\*/g, '').replace(/\s+/g, ' ').trim() : control.name;
+            value = picked ? picked.value : '';
+          } else if (type === 'checkbox') {
+            label = labelFor(form, control);
+            value = control.checked ? 'Yes' : 'No';
+          } else {
+            label = labelFor(form, control);
+            value = (control.value || '').trim();
+          }
           if (!value) return;
-          lines.push(labelFor(form, control) + ': ' + value);
+          rows.push({ name: control.name || label, label: label, value: value });
         });
+        return rows;
+      }
 
-        var body = lines.join('\n');
+      function fallbackLinks(body) {
         var links = [];
-
         if (EMAIL_RE.test(email)) {
           links.push({
             label: 'Send by email',
@@ -928,13 +985,102 @@
             href: 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(SUBJECT + '\n\n' + body)
           });
         }
+        return links;
+      }
 
-        showStatus(
-          status,
-          'success',
-          'Thanks. Your details are ready. Open one of the links below to send them to our team, who will follow up with you.',
-          links
-        );
+      function setBusy(busy) {
+        if (!submitBtn) return;
+        if (!submitBtn.getAttribute('data-label')) submitBtn.setAttribute('data-label', submitBtn.textContent);
+        submitBtn.disabled = busy;
+        submitBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+        submitBtn.textContent = busy ? 'Sending...' : submitBtn.getAttribute('data-label');
+      }
+
+      var sending = false;
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (sending) return;
+
+        var firstBad = null;
+        checks.forEach(function (control) {
+          var message = problemFor(control);
+          setFieldError(control, message);
+          if (message && !firstBad) firstBad = control;
+        });
+
+        if (firstBad) {
+          firstBad.focus();
+          showStatus(status, 'error', 'Please check the highlighted fields and try again.');
+          return;
+        }
+
+        var rows = collect();
+        var body = rows.map(function (r) { return r.label + ': ' + r.value; }).join('\n');
+
+        if (!canSend) {
+          showStatus(
+            status,
+            'success',
+            'Thanks. Your details are ready. Open one of the links below to send them to us, and we will follow up with you.',
+            fallbackLinks(body)
+          );
+          return;
+        }
+
+        // A filled honeypot means a bot: show nothing special and send nothing.
+        if (honeypot && honeypot.checked) {
+          showStatus(status, 'success', 'Thank you. Your inquiry has been sent.');
+          return;
+        }
+
+        var payload = {
+          access_key: accessKey,
+          subject: (form.querySelector('input[name="subject"]') || {}).value || SUBJECT,
+          from_name: (form.querySelector('input[name="from_name"]') || {}).value || 'Website',
+          botcheck: false
+        };
+        rows.forEach(function (r) { payload[r.name] = r.value; });
+        var visitorEmail = form.querySelector('input[type="email"]');
+        if (visitorEmail && visitorEmail.value) payload.replyto = visitorEmail.value.trim();
+
+        sending = true;
+        setBusy(true);
+        showStatus(status, 'success', 'Sending your inquiry...');
+
+        var controller = win.AbortController ? new win.AbortController() : null;
+        var timer = controller ? win.setTimeout(function () { controller.abort(); }, 15000) : null;
+
+        win.fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller ? controller.signal : undefined
+        })
+          .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              if (!res.ok || data.success === false) throw new Error('not sent');
+              return data;
+            });
+          })
+          .then(function () {
+            form.reset();
+            checks.forEach(function (control) { setFieldError(control, ''); });
+            showStatus(status, 'success', 'Thank you. Your inquiry has reached us, and we will get back to you using the contact method you chose.');
+          })
+          .catch(function () {
+            showStatus(
+              status,
+              'error',
+              'Sorry, your inquiry could not be sent just now. Your details are kept below: open one of these links to send them to us directly.',
+              fallbackLinks(body)
+            );
+          })
+          .then(function () {
+            if (timer) win.clearTimeout(timer);
+            sending = false;
+            setBusy(false);
+          });
       });
     });
   }

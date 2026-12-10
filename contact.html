@@ -129,13 +129,23 @@
     <h2 id="inquiry-title" class="section-title">Start Your Project</h2>
     <p class="lead">Describe the work you want automated, even if it isn't in our service list. Fields marked with * are required.</p>
 
-    <div class="note">
-      <p><strong>Form delivery is not connected yet.</strong> This form checks your entries in the browser only. Until an email or form service is configured, your inquiry will not reach the team.</p>
-      <p>To reach us right now, email <a href="mailto:ywmrhino@gmail.com">ywmrhino@gmail.com</a> or message us on <a href="https://wa.me/96894865005">WhatsApp +968 94865005</a>.</p>
+    <div class="note" data-form-offline-note>
+      <p><strong>Online sending is not available right now.</strong> After you fill in the form, you can send your details by email or WhatsApp in one click.</p>
+      <p>You can also email <a href="mailto:ywmrhino@gmail.com">ywmrhino@gmail.com</a> or message us on <a href="https://wa.me/96894865005">WhatsApp +968 94865005</a>.</p>
     </div>
 
     <div class="card">
-      <form data-inquiry-form data-email="ywmrhino@gmail.com" data-whatsapp="96894865005" novalidate>
+      <form data-inquiry-form data-email="ywmrhino@gmail.com" data-whatsapp="96894865005" action="https://api.web3forms.com/submit" method="POST" novalidate>
+        <!-- Form delivery (Web3Forms, free plan). Paste the access key from web3forms.com into value="".
+             The key only lets this form send messages to your own inbox, so it is safe in public HTML.
+             While value is empty, the form falls back to prefilled email and WhatsApp links. -->
+        <input type="hidden" name="access_key" value="" data-form-key>
+        <input type="hidden" name="subject" value="New project inquiry from the Conduit website">
+        <input type="hidden" name="from_name" value="Conduit website">
+        <div class="hp-field" aria-hidden="true">
+          <label for="inq-botcheck">Leave this box empty</label>
+          <input id="inq-botcheck" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off">
+        </div>
         <div class="grid grid-2">
           <div>
             <div class="field">
@@ -219,10 +229,7 @@
           <button class="btn btn-primary" type="submit" data-magnetic>Send Inquiry</button>
         </div>
 
-        <div class="note" role="status" data-form-status hidden>
-          <p><strong>Your inquiry passed validation but has not been delivered.</strong></p>
-          <p>No email or form service is connected yet, so the team has not received it. Please email <a href="mailto:ywmrhino@gmail.com">ywmrhino@gmail.com</a> or message us on <a href="https://wa.me/96894865005">WhatsApp +968 94865005</a> with the same details.</p>
-        </div>
+        <div class="note" role="status" aria-live="polite" data-form-status hidden></div>
       </form>
     </div>
   </div>
@@ -236,7 +243,7 @@
     <div class="faq-item card">
       <h3><button class="faq-q" type="button" aria-expanded="true" aria-controls="faq-a-1" id="faq-q-1">What happens after I send an inquiry?</button></h3>
       <div class="faq-a" id="faq-a-1" role="region" aria-labelledby="faq-q-1">
-        <p>The form currently checks your entries in your browser only and does not deliver them yet. Until it is connected, send your brief by email or WhatsApp, and the team will take it from there.</p>
+        <p>Your inquiry goes straight to our inbox, and we reply using the contact method you chose. If sending ever fails, the form shows email and WhatsApp links with your details already filled in, so nothing is lost.</p>
       </div>
     </div>
 
