@@ -5,3 +5,5 @@ Applied: no secrets in the repo; no inline scripts or event handlers; no externa
 Automated checks run before delivery: every page present, one h1, title + meta description + Open Graph, internal links and anchors resolve, exact contact details present, no placeholder text, no external URLs, balanced tags.
 
 To add later: hCaptcha on the form if spam gets through; review `_headers` once the domain is final.
+
+Deploys: Cloudflare Workers Builds deploys `main` automatically using `wrangler.jsonc`. No Cloudflare token is stored in this repository.
