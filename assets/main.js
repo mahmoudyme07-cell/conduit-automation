@@ -1022,7 +1022,7 @@
           showStatus(
             status,
             'success',
-            'Thanks. Your details are ready. Open one of the links below to send them to us, and we will follow up with you.',
+            'Thanks. Your details are ready. Open one of the links below to send them to me, and I will follow up with you.',
             fallbackLinks(body)
           );
           return;
@@ -1030,7 +1030,7 @@
 
         // A filled honeypot means a bot: show nothing special and send nothing.
         if (honeypot && honeypot.checked) {
-          showStatus(status, 'success', 'Thank you. Your inquiry has been sent.');
+          showStatus(status, 'success', 'Thank you. Your message has been sent.');
           return;
         }
 
@@ -1066,13 +1066,13 @@
           .then(function () {
             form.reset();
             checks.forEach(function (control) { setFieldError(control, ''); });
-            showStatus(status, 'success', 'Thank you. Your inquiry has reached us, and we will get back to you using the contact method you chose.');
+            showStatus(status, 'success', 'Thank you. Your message has reached me, and I will get back to you using the contact method you chose.');
           })
           .catch(function () {
             showStatus(
               status,
               'error',
-              'Sorry, your inquiry could not be sent just now. Your details are kept below: open one of these links to send them to us directly.',
+              'Sorry, your message could not be sent just now. Your details are kept: open one of these links to send them to me directly.',
               fallbackLinks(body)
             );
           })

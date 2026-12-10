@@ -6,7 +6,7 @@ Pages: index.html, services.html, pricing.html, about.html, contact.html
 
 ## Edit
 - Text: edit the `.html` files (content is inside `<main>`).
-- Pricing: `pricing.html` (values carry `data-monthly` / `data-yearly`); the prices are SUGGESTED launch prices, change them freely.
+- Offer: one product, the Lead Follow-up System for US home-service businesses. Prices ($497 setup, $79/month care, $249 founding price) appear on index.html and pricing.html, so change both together.
 - Style: `assets/styles.css`. Behaviour: `assets/main.js`.
 
 ## Deploy (Cloudflare)
